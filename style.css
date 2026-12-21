@@ -421,3 +421,48 @@ footer a:hover{text-decoration:underline}
 @media(min-width:901px){#sideCategories:not([open])>div{display:block}#nav .department .aisle{border-right:1px solid #eeeae1}}
 @media(max-width:680px){.mast .right button{border:none}.mast .right #likes:after,.mast .right #bag:before{font-size:11px}.browsing #storeSide .coverage a{padding:13px 9px}.browsing .cost{flex-wrap:wrap}.browsing .cost small{font-size:12px}}
 @media(max-width:360px){.buy svg{display:none}.buy>*{font-size:11px}#storeSide summary,#storeSide .coverage a{font-size:11px;padding:11px 7px}}
+
+/* Páginas de Felz */
+#infoPage{color:var(--ink);line-height:1.5;font-size:18px}
+.infoPath{background:var(--navy);color:white;padding:8px max(15px,(100% - 1140px)/2);font-size:12px;line-height:17px;border-top:1px solid #fff6}
+#infoPage h1{display:grid;place-items:center;min-height:100px;font-size:36px;line-height:1.2;font-weight:700;padding:16px;text-align:center;letter-spacing:1px}
+.introFelz{display:grid;grid-template-columns:1fr 1fr;background:var(--cream);align-items:stretch;text-align:center}
+.visualFelz{background:center/cover;min-height:390px;container-type:size}
+.visualFelz.scene:before{width:max(100cqw,100cqh)}
+.visualFelz.local{background-image:url(tienda.avif);background-position:center 60%}
+.visualFelz.fachada{background-position:center 30%;background-size:cover}
+.visualFelz.posada{background-image:url(navidad.jpg?v=6);background-position:75% center}
+.introFelz>div+div{padding:50px 7%;align-self:center;max-width:650px;justify-self:center}
+#infoPage small{display:block;text-transform:uppercase;letter-spacing:2px;font-size:14px;font-weight:600;color:var(--blue);margin-bottom:14px}
+#infoPage h2{font-size:clamp(26px,2.5vw,36px);line-height:1.2;letter-spacing:2px}
+#infoPage p{margin:16px auto}
+#infoPage .pill{margin:25px auto 0;font-size:16px;letter-spacing:1px}
+.infoCols{display:grid;grid-template-columns:repeat(3,1fr);padding:65px 0;text-align:center}
+.infoCols>div{padding:0 8%}
+.infoCols>div+div{border-left:1px solid var(--line)}
+.infoCols h3{font-size:24px;line-height:1.15;margin:0}
+#infoPage .infoCols small{font-size:21px}
+.infoCols a,.infoCols button,.legalFelz a,#solicitud a,.feedFelz a{text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.infoApps,.infoStats{display:flex;justify-content:center;align-items:center;gap:7vw}
+.infoApps{margin:46px auto -14px}
+.infoApps img{width:min(20vw,95px);border-radius:18%}
+.infoStats{background:var(--navy);color:white;text-align:center;padding:32px 10px}
+.infoStats b{display:block;font-size:32px;color:var(--gold)}
+#solicitud,.feedFelz{background:var(--cream);padding:52px 16px;text-align:center;scroll-margin-top:80px}
+#solicitud iframe{margin:25px auto;display:block;border:0;width:min(100%,860px);height:clamp(480px,65vh,650px);background:white}
+#solicitud a{font-size:15px}
+.legalFelz{max-width:820px;margin:auto;padding:0 22px 70px;line-height:1.65}
+#infoPage .legalFelz h2{font-size:23px;letter-spacing:0;text-transform:none;margin-top:32px}
+@media(max-width:760px){
+ #infoPage h1{min-height:75px;font-size:27px}
+ .introFelz,.infoCols{grid-template-columns:1fr}
+ .visualFelz{min-height:0;height:65vw}
+ .introFelz>div+div{padding:36px 20px}
+ .infoCols{padding:16px 0}
+ .infoCols>div{padding:26px 10px}
+ .infoCols>div+div{border-left:0;border-top:1px solid var(--line)}
+ .infoStats{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+ .infoApps{margin:32px auto 0}
+ #solicitud,.feedFelz{padding:32px 12px}
+ #infoPage{font-size:17px}
+}

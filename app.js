@@ -211,7 +211,7 @@ addEventListener('scroll',()=>{if(opened&&!narrow.matches)fold()},{passive:true}
 let large=false,page=1,sku=null
 const homePath='<a href="#inicio">Inicio</a>'
 const pathFor=i=>'#/producto/'+i
-const delivery='<a href="https://felz.com/es/delivery" target="_blank" rel="noopener">Ver opciones de entrega ↗</a>'
+const delivery='<a href="#/entregas">Ver opciones de entrega →</a>'
 const families=panelIds.map(id=>[id,panels.get(id).flatMap(col=>col[1])])
 function picture(i){return '<img src="'+src(i)+'" alt="'+p[i][0]+' '+p[i][1]+'">'}
 function card(i,home=false){
@@ -258,6 +258,7 @@ function arrange(home,q,ids,extra){
 }
 
 function render(){
+$('infoPage').hidden=true;$('infoPage').innerHTML='';$('catalog').hidden=false
 let q=$('q').value.trim(),ids=mode===-1?order.slice(0,18):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+(aliases[i]||'')+(restricted(i)?' alcohol':'')+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
 let home=mode===-1
 $('hero').hidden=!home;$('lower').hidden=!home;$('crumb').hidden=home;$('filters').hidden=home
@@ -278,6 +279,17 @@ if(location.hash===hash)route();else location.hash=hash
 function route(){
 menu(false);if($('drawer').open)$('drawer').close()
 let hash=location.hash,anchor=$(hash.slice(1))
+if(Object.hasOwn(felzPages,hash)){
+ const [title,content]=felzPages[hash]
+ mode=-1;sku=null;page=1;$('q').value='';$('sort').value='default'
+ for(const id of ['hero','lower','catalog'])$(id).hidden=true
+ for(const name of ['browsing','directory','single'])document.body.classList.toggle(name,false)
+ document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',false))
+ const info=$('infoPage')
+ info.innerHTML='<div class="infoPath"><a href="#inicio">Inicio</a> / '+title+'</div><h1>'+title+'</h1>'+content
+ info.hidden=false;document.title=title+' | Felz'
+ save();toast.hidden=true;window.scrollTo(0,0);sticky();return
+}
 const match=hash.match(/^#\/producto\/(\d+)$/)
 sku=match&&order.includes(+match[1])?+match[1]:null
 page=1
@@ -293,6 +305,7 @@ function panel(label,html){$('heading').textContent=label;$('body').innerHTML=ht
 function basket(review=false){let sum=0,html=Object.keys(cart).map(i=>{let [n,u,v]=p[i],qty=cart[i];sum+=qty*v;return `<div class="line"><img src="${src(i)}" alt=""><div><b>${n}</b><small>${u}</small>${review?qty+(qty===1?' unidad':' unidades'):`<div class="qty"><button data-minus="${i}" aria-label="Quitar ${n}">−</button>${qty}<button data-add="${i}" aria-label="Sumar ${n}">+</button></div>`}</div><b>${money(qty*v)}</b></div>`}).join('')
 panel(review?'Mi lista de compra':'Mi canasta',sum?html+`<div class="head total">Subtotal <b>${money(sum)}</b></div><p class="note">Precios de referencia en MXN. Tu lista se guarda en este dispositivo. No se envían pedidos ni se realizan cobros.</p><button class="pill" data-act="${review?'edit':'review'}">${review?'Editar canasta':'Revisar lista'}</button><button class="pill secondary" data-act="copy">Copiar lista</button><button class="pill secondary" data-act="exit">Seguir explorando</button>`:'<p>Tu canasta está vacía.</p><button class="pill" data-act="shop">Explorar productos</button>')}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
+if(d.jump)$(d.jump).scrollIntoView({behavior:'smooth'})
 if('cat'in d)show(+d.cat)
 if('fav'in d){let i=+d.fav;fav=fav.includes(i)?fav.filter(n=>n!==i):fav.concat(i);render()}
 if('zoom'in d)panel(p[d.zoom][0],'<div class="zoomImage">'+picture(+d.zoom)+'</div>')
