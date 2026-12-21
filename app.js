@@ -7,7 +7,7 @@ const cats=['Todo el súper','Bebidas','Botanas','Lácteos','Pan y galletas','De
 ['Leche Entera Lala','1 L',33,3],['Leche Deslactosada Lala','1 L',34,3],['Crema Ácida Lala','200 ml',24,3],
 ['Pan Blanco Bimbo','620 g',50,4],['Pan Integral Bimbo','620 g',54,4],null,['Galletas Emperador Chocolate','Gamesa · 121 g',19.44,4],['Galletas Marías Clásicas','Gamesa · 185 g',18.52,4],
 ['Jumex Mango','960 ml',28.45,1],['Jugo de Mango Jumex','413 ml',17.24,1],['Doritos Nacho','58 g',19.44,2],['Aceite de Soya Nutrioli','946 ml',48,5],['Frijoles Bayos Enteros La Costeña','560 g',20,5],['Jalapeños Enteros La Costeña','240 g',17,5]]
-const order=[0,3,6,9,14,16,12,19,2,8,7,1,13,10,17,4,15,18,5],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>i+(Number(i)===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
+const order=[20,0,3,44,21,37,16,43,40,6,24,12,39,22,9,38,32,41,1,35,14,31,19,23,2,8,7,26,13,10,17,4,15,18,5,25,27,28,29,30,33,34,36,45,46,47,48,49,50,51,52,54,55,56,57,58],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>catalogPhotos[i]||i+(Number(i)===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
 const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan de caja','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
 try{cart=JSON.parse(localStorage.felzCart||'{}');fav=JSON.parse(localStorage.felzFav||'[]')}catch{}
 delete cart[11];fav=fav.filter(i=>p[i])
@@ -61,6 +61,63 @@ const departmentsNav=[
  ['En mostrador',[category('Recargas','Recargas de tiempo aire en caja'),category('Tabaco','Cigarros en cajetilla · Solo para mayores de edad')]]]]
 ]
 cats[9]='Refrescos de cola'
+// Match photographed presentations to category leaves before building the department index.
+const arrivals=[
+ ['Cerveza nacional','Victoria Mega','1.2 L',42.24],
+ ['Cerveza nacional','Corona Extra','1.2 L',43.10],
+ ['Cerveza artesanal','Allende IPA','Botella · 355 ml',44.30],
+ ['Cerveza artesanal','Allende IPA','Lata · 355 ml',38.16],
+ ['Tequila y mezcal','José Cuervo Especial Reposado','990 ml',128.47],
+ ['Tequila y mezcal','Hornitos Reposado','200 ml',89.59],
+ ['Tequila y mezcal','400 Conejos Espadín Joven','700 ml',314.97],
+ ['Ron y vodka','Bacardí Blanco','980 ml',152.69],
+ ['Ron y vodka','Havana Club Añejo Especial','700 ml',160.02],
+ ['Ron y vodka','Absolut Raspberry','750 ml',126.77],
+ ['Whisky','Passport Selection','700 ml',87.33],
+ ['Whisky','Johnnie Walker Red Label','1 L',219.18],
+ ['Vinos tintos y blancos','Finca Las Moras Malbec','750 ml',114.49],
+ ['Vinos tintos y blancos','L.A. Cetto Merlot','750 ml',139.02],
+ ['Vinos tintos y blancos','Finca Las Moras Sauvignon Blanc','750 ml',121.30],
+ ['Bebidas preparadas','Bacardí Ron y Coca-Cola','355 ml',16.36],
+ ['Bebidas preparadas','BuzzBallz Piña Colada','187 ml',47.75],
+ ['Agua natural','Ciel','1 L',12.07],
+ ['Agua mineral','Peñafiel','1 L',20.69],
+ ['Energéticas','Monster Green','473 ml',31.03],
+ ['Refrescos de sabor','Jarritos Mandarina','2 L',22.41],
+ ['Sueros e isotónicas','Electrolit Fresa','625 ml',21.55],
+ null,
+ ['Chocolates','Kinder Chocolate','Barra · 21 g',12.04],
+ ['Pastelitos y pan dulce','Marinela Gansito','50 g',17.59],
+ ['Agua de sabor','Bonafont Agua Fresca Guayaba','1 L',18.10],
+ ['Cloro y limpiadores','Cloralex','950 ml',17.24],
+ ['Cacahuates','Golden Nuts Dorados','110 g',23.15],
+ ['Hielo','Hielo en cubos','5 kg',37],
+ ['Cereales',"Kellogg’s Froot Loops",'90 g',23.15],
+ ['Salsas para botana','La Botanera Clásica','370 ml',17],
+ ['Yogurt y fermentados','Yakult','80 ml',10],
+ ['Aderezos y condimentos',"Hunt’s BBQ Original",'620 g',62],
+ null,
+ ['Alimento para mascotas','Pedigree Filetes de Res','100 g',11.21],
+ ['Alimento para mascotas','Pedigree Filetes de Cordero','100 g',11.21],
+ ['Detergentes y suavizantes','Roma en polvo','500 g',23.28],
+ ['Arroz y harinas','Selecta Harina de trigo','1 kg',25],
+ ['Papel y desechables','Vogue Papel higiénico','600 hojas · 1 pieza',11.21]
+]
+arrivals.forEach((item,j)=>{
+ if(!item)return
+ const [label,name,size,price]=item,id=20+j,leaf=cats.indexOf(label)
+ p[id]=[name,size,price,leaf]
+ groups[leaf].push(id)
+ const left=samples.get(leaf)?.filter(entry=>{
+  if(id===45||id===50)return !entry.endsWith(size)
+  if(id===55)return !entry.includes('Cordero')
+  return !norm(entry).includes(norm(name))
+ })||[]
+ if(id<=36||id===39||id===44||!left.length)samples.delete(leaf)
+ else samples.set(leaf,left)
+})
+const restricted=id=>id>=20&&id<=36
+const aliases={24:'tequila',25:'tequila',26:'mezcal',27:'ron',28:'ron',29:'vodka',32:'vino tinto',33:'vino tinto',34:'vino blanco',35:'coctel',36:'coctel'}
 const panels=new Map(),owner=new Map()
 for(const [name,cols] of departmentsNav){
  const leaves=cols.flatMap(c=>c[1])
@@ -72,14 +129,15 @@ for(const [name,cols] of departmentsNav){
 const linkCat=(id,label=cats[id],cls='')=>'<a class="'+cls+'" href="#/'+slugs[id]+'">'+label+'</a>'
 const panelIds=[...panels.keys()]
 function departmentMenu(id){
+ if(id===0)return panelIds.map(parent=>'<div class="aisle">'+linkCat(parent,cats[parent],'subhead')+panels.get(parent).flatMap(col=>col[1]).map(i=>linkCat(i)).join('')+'</div>').join('')+'<div class="menuFoot">'+linkCat(0,'Ver todo el súper →','see')+'</div>'
+
  return panels.get(id).map(([heading,links])=>'<div class="aisle"><span class="subhead">'+heading+'</span>'+links.map(i=>linkCat(i)).join('')+'</div>').join('')+
  '<div class="menuFoot">'+linkCat(id,'Ver toda la sección →','see')+(id===panelIds[0]?'<span>Solo mayores de 18 años</span>':'')+'</div>'
 }
 function navGroup(id){
- return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+cats[id]+'</button><div class="mega department" id="panel-'+id+'" hidden>'+departmentMenu(id)+'</div></div>'
+ return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+cats[id]+'</button><div class="mega '+(id===0?'general':'department')+'" id="panel-'+id+'" hidden>'+departmentMenu(id)+'</div></div>'
 }
-nav.innerHTML=linkCat(0)+panelIds.map(navGroup).join('')
-nav.firstElementChild.addEventListener('pointerenter',()=>{if(!narrow.matches)fold()})
+nav.innerHTML=[0,...panelIds].map(navGroup).join('')
 function inStore(q,ids){
  const terms=q.split(/\s+/).map(norm)
  const rows=[]
@@ -151,14 +209,15 @@ document.addEventListener('keydown',e=>{
 addEventListener('resize',fold)
 addEventListener('scroll',()=>{if(opened&&!narrow.matches)fold()},{passive:true})
 function render(){
-let q=$('q').value.trim(),ids=mode===-1?order.slice(0,12):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
+let q=$('q').value.trim(),ids=mode===-1?order.slice(0,18):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+(aliases[i]||'')+(restricted(i)?' alcohol':'')+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
 let home=mode===-1
 $('hero').hidden=!home;$('lower').hidden=!home;$('crumb').hidden=home;$('filters').hidden=home
 document.body.classList.toggle('browsing',!home)
 const extra=inStore(q,ids)
+$('adultNotice').hidden=!ids.some(restricted)
 $('result').textContent=ids.length+' producto'+(ids.length===1?'':'s')+(extra?' con precio':'')
 if(!home){let sort=$('sort').value;if(sort==='abc')ids.sort((a,b)=>p[a][0].localeCompare(p[b][0],'es'));else if(sort!=='default')ids.sort((a,b)=>(p[a][2]-p[b][2])*(sort==='asc'?1:-1))}
-$('title').textContent=q?'Resultados ('+(ids.length+extra)+')':mode===-1?'La selección de diciembre':mode===-2?'Mis favoritos':cats[mode]
+$('title').textContent=q?'Resultados ('+(ids.length+extra)+')':mode===-1?'Favoritos de Felz':mode===-2?'Mis favoritos':cats[mode]
 $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
 document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===(owner.get(mode)??mode)))
 $('grid').innerHTML=ids.map((i,j)=>{
@@ -187,7 +246,7 @@ panel(review?'Mi lista de compra':'Mi canasta',sum?html+`<div class="head total"
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
 if('cat'in d)show(+d.cat)
 if('fav'in d){let i=+d.fav;fav=fav.includes(i)?fav.filter(n=>n!==i):fav.concat(i);render()}
-if('view'in d){let i=+d.view,[n,u,v,c]=p[i];panel(cats[c],`<img class="detail" src="${src(i)}" alt="${n}"><h2>${n}</h2><p class="note">${u} · Precio de referencia</p><button class="pill" data-add="${i}">Agregar a mi canasta · ${money(v)}</button>`)}
+if('view'in d){let i=+d.view,[n,u,v,c]=p[i];panel(cats[c],`<img class="detail" src="${src(i)}" alt="${n}"><h2>${n}</h2><p class="note">${u} · Precio de referencia${restricted(i)?' · Solo mayores de 18 años':''}</p><button class="pill" data-add="${i}">Agregar a mi canasta · ${money(v)}</button>`)}
 if('add'in d||'minus'in d){let i=d.add??d.minus;cart[i]=(cart[i]||0)+('add'in d?1:-1);if(!cart[i])delete cart[i];save();if($('drawer').open)basket();else notifyCart(+i)}
 if(d.act==='review'||d.act==='edit')basket(d.act==='review')
 if(d.act==='exit'||d.act==='shop'||b.id==='close')$('drawer').close()
@@ -211,7 +270,7 @@ const banner=document.querySelector('.banner')
 banner.style.backgroundImage=['','linear-gradient(90deg,#061341aa,transparent),url(tienda.avif)','linear-gradient(90deg,#071541bb,transparent),url(barrio.jpg?v=6)'][slide]
 banner.style.backgroundSize=slide===2?'cover,max(306vw,1280px) auto':'cover'
 banner.style.backgroundPosition=slide===2?'center':''
-banner.querySelector('h1').innerHTML=['Navidad<br>en Felz','Tu despensa<br>en Felz','Botanas para<br>compartir'][slide]
+banner.querySelector('h1').innerHTML=['Navidad en<br>Felz','Tu despensa<br>en Felz','Botanas para<br>compartir'][slide]
 }
 function move(n){let g=$('grid'),x=g.scrollLeft+n*(g.children[1].offsetLeft-g.children[0].offsetLeft)
 g.scrollTo({left:x<0?g.scrollWidth:g.scrollLeft+g.clientWidth>=g.scrollWidth-2&&n>0?0:x,behavior:'smooth'})}
@@ -232,8 +291,10 @@ async function copyList(b){
  try{await navigator.clipboard.writeText(value);b.textContent='Lista copiada'}
  catch{let area=document.createElement('textarea');area.value=value;area.readOnly=true;area.className='copylist';area.ariaLabel='Lista para copiar';b.replaceWith(area);area.select()}
 }
-const departments=[[5,'tile t0'],[9,'tile t1'],[6,'scene s1'],[3,'scene s0'],[2,'tile t2'],[8,'scene s2'],[7,'scene s6'],[1,'scene s2']]
-$('departGrid').innerHTML=departments.map(([id,photo])=>'<button data-cat="'+id+'"><span class="'+photo+'"></span><span>'+cats[id]+'</span></button>').join('')
+const departments=[[panelIds[0],'tile t3'],[1,'tile t1'],[panelIds[2],'tile t2'],[3,'scene s0'],[5,'tile t0'],[6,'scene s1'],[7,'scene s6'],[8,'scene s2'],[panelIds[5],'homeProducts']]
+$('barTile').dataset.cat=panelIds[0]
+$('snackTile').dataset.cat=panelIds[2]
+$('departGrid').innerHTML=departments.map(([id,photo])=>'<button data-cat="'+id+'"><span class="'+photo+'">'+(photo==='homeProducts'?'<img src="'+src(56)+'" alt=""><img src="'+src(46)+'" alt="">':'')+'</span><span>'+cats[id]+'</span></button>').join('')
 function scrollDepartments(step){
  let el=$('departGrid'),max=el.scrollWidth-el.clientWidth
  let delta=el.children[1].offsetLeft-el.children[0].offsetLeft
@@ -254,7 +315,7 @@ function readStory(index){
  panel('Dentro de Felz','<div class="recipe"><div class="scene s'+pic+'"></div><h3>'+title+'</h3><p>'+portions+'</p><h3>Ingredientes</h3><p>'+ingredients+'</p><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h3>Encuentra en Felz</h3>'+products.map(i=>'<div class="line"><img src="'+src(i)+'" alt=""><div>'+p[i][0]+'<small>'+p[i][1]+'</small></div><button data-add="'+i+'">Agregar · '+money(p[i][2])+'</button></div>').join('')+'</div>')
  $('drawer').scrollTop=0
 }
-$('strip').innerHTML=[[7,0],[6,7],[2,8],[4,2],[0,3],[1,6]].map(([image,id])=>'<button aria-label="'+cats[id]+'" class="scene s'+image+'" data-cat="'+id+'"></button>').join('')
+$('strip').innerHTML=[[7,0],[6,7],[2,8],[4,2],[0,3],[1,6],[3,12],[5,7],[8,0]].map(([image,id])=>'<button aria-label="'+cats[id]+'" class="scene s'+image+'" data-cat="'+id+'"></button>').join('')
 function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=x-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(y-e.changedTouches[0].clientY)*1.4)fn(Math.sign(dx))})}
 swipe(document.querySelector('.banner'),rotate)
 swipe(document.querySelector('.quotes'),tip)

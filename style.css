@@ -100,3 +100,114 @@ dialog .head{margin-bottom:28px}dialog h2{font-size:25px;letter-spacing:1px}.det
 @media(max-width:900px){#nav .department{width:100%;grid-template-columns:1fr 1fr}#nav .department .aisle{padding:17px 12% 5px}#nav .department .aisle:nth-child(3){grid-column:1/-1;padding:14px 6%}#nav .department .aisle a{padding:9px 0}#nav .menuFoot{padding:10px 6%;gap:10px}#nav .menuFoot span{max-width:40%}}
 .service a{line-height:1.25;text-align:center}
 @media(max-width:480px){.service{height:auto;min-height:42px;padding:6px;font-size:clamp(12px,3.4vw,14px)}.service a{gap:6px}}
+
+/* Storefront */
+body,h1,h2,.mosaic,.pill,.stories button,#departGrid button,.card button,.card{font-family:"Josefin Sans",Arial,sans-serif}
+h1,h2,.mosaic .promo,.mosaic>button:not(.promo),.card .name{font-weight:600}
+.mast .brand{font-family:"Josefin Sans",Arial,sans-serif}
+.service{font-size:16px;font-weight:400}
+#nav .general{width:min(1140px,98vw);padding:0;gap:0}
+#nav .general .aisle{padding:22px 18px 28px;border-right:1px solid #eae8e5}
+#nav .general .aisle:nth-child(even){background:#faf9f6}
+#nav .general .aisle a:not(.subhead){padding:5px 0}
+#nav .general .subhead{min-height:53px;margin:0 0 7px}
+#nav .mega .aisle a:hover{text-decoration:underline}
+#nav .mega .menuFoot{grid-column:1/-1}
+.mosaic .tile,#departGrid .tile{background:url(pasillos.jpg) 0 0/202% 202%}
+.mosaic .t1,#departGrid .t1{background-position:100% 0}
+.mosaic .t2,#departGrid .t2{background-position:0 100%}
+.mosaic .t3,#departGrid .t3{background-position:100% 100%}
+.tile:before,.tile:after{display:none}
+.mosaic .promo{font-weight:500}
+.mosaic .promo b{font-weight:500}
+.shelf .card .photo{background:#f7f7f7;overflow:hidden}
+.shelf .card .photo img{width:87%;max-width:160px;object-fit:contain}
+.card .name{line-height:1.5;font-weight:500}
+.card .price{color:#80641b;font-size:16px;font-weight:600}
+.card .add{font-family:Arial,sans-serif}
+.roll .card .name{margin:14px 0 0}
+.roll .price{padding-top:3px}
+.roll .card small{line-height:1.5}
+#catalog .note{margin:10px auto 0;font-size:13px}
+#adultNotice{font-weight:600}
+#catalog{padding-bottom:40px}
+#catalog #all{margin-top:12px}
+.feature p,.about p,.letter p{font-size:17px;line-height:1.5}
+.gallery h2{font-size:20px;text-transform:none;letter-spacing:.4px}
+.gallery{padding-top:48px}
+#strip{margin-top:20px}
+.quotes{background:white;color:var(--ink);min-height:185px}
+.quotes p{font-size:20px;font-weight:400}
+.quotes small{color:#846515}
+.letter h2{font-size:26px;letter-spacing:1.6px}
+.letter .wrap{gap:42px}
+.letter img{width:20%}
+@media(min-width:1201px){
+ .banner{height:600px}
+ .copy h1{font-size:52px;line-height:1.14;letter-spacing:1.4px}
+ .mosaic.wrap{margin-top:30px}
+ .mosaic .promo{aspect-ratio:540/251}
+ .mosaic>button:not(.promo){font-size:18px;line-height:54px}
+ .roll #grid{gap:40px;width:calc(100% - 112px)}
+ .roll .card{flex-basis:calc((100% - 240px)/7)}
+ .roll.shelf{max-width:1710px;margin:40px auto 18px}
+ body:not(.browsing) #catalog{padding-inline:0}
+ .feature>div:not(.scene,.tile){padding:5vw 7vw}
+ .feature img,.feature>div.scene{height:clamp(380px,28.8vw,525px);min-height:0}
+ .depart h2,#title{font-size:30px;line-height:1.1}
+ .mag h2,.about h2{font-size:40px;line-height:1}
+ .stories button:first-child{font-size:32px;line-height:1.3}
+ .stories button{font-size:22px;line-height:1.35}
+ #strip button{flex-basis:11.1111%}
+}
+@media(hover:hover) and (min-width:901px){
+ .roll .card :is(.fav,.add){opacity:0;transition:opacity .15s}
+ .roll .card:is(:hover,:focus-within) :is(.fav,.add),.roll .card .saved{opacity:1}
+}
+@media(max-width:1000px){.service{font-size:14px;gap:18px}}
+@media(max-width:900px){
+ #nav .general{width:100%;padding:0;gap:0}
+ #nav .general .aisle{padding:16px 12%}
+ #nav .general .aisle a:not(.subhead){padding:8px 0;font-size:14px}
+ #nav .general .subhead{min-height:auto}
+ .service span:last-child{display:none}
+}
+@media(max-width:680px){
+ .mast,.compact .mast{display:flex;align-items:flex-start;justify-content:space-between;height:143px;padding:10px 15px;position:relative}
+ .mast .left{position:absolute;inset:auto 15px 10px;height:50px}
+ .mast .left .tools{display:flex;flex-direction:row-reverse;gap:8px}
+ .mast .left form{position:static;width:auto;flex:1;min-width:0;height:50px}
+ .mast .left form input{min-width:0;width:100%;height:48px}
+ .mast .left #menu{width:55px;height:50px!important;display:flex;flex-direction:column;gap:3px;font-size:10px}
+ .mast .brand{margin:0;align-self:flex-start}
+ .mast .brand img{width:clamp(101px,31vw,135px);height:59px;object-fit:contain;margin:0}
+ .mast .right .tools{gap:10px}
+ .mast .right button{width:clamp(61px,18vw,78px);height:63px!important;flex-direction:column;gap:6px}
+ .mast .right button:before{display:none}
+ .mast .right button:after{font:500 10px "Josefin Sans",Arial;letter-spacing:.4px}
+ .mast .right #likes:after{content:"FAVORITOS"}
+ .mast .right #bag:before{content:"CANASTA";display:block;order:2;font-size:10px;letter-spacing:.4px}
+ .mast .right #bag[data-num]:after{font:700 12px Arial}
+ .mast .right svg{width:26px;height:26px}
+ .service{height:52px}
+ .service>span{display:none}
+ .banner{height:clamp(455px,71svh,600px);background-position:71% center}
+ .banner:before{background:linear-gradient(0deg,#031239e8,transparent 66%)}
+ .banner .copy{position:relative;width:70%;margin:auto auto 55px;padding:0}
+ .copy h1{font-size:32px;line-height:1.22}
+ .copy button{font-size:18px;margin-top:30px}
+ .banner .prev,.banner .next{height:38px;width:38px;font-size:36px}
+ .banner .prev{left:15px}.banner .next{right:15px}
+ .mosaic.wrap{width:calc(100% - 30px);margin-top:15px;gap:24px 15px}
+ .mosaic .promo{height:251px;aspect-ratio:auto;width:100%;font-size:23px;padding:0 9%}
+ .mosaic .promo span{width:60%}
+ .mosaic .promo:before{min-width:100%;min-height:100%}
+ .mosaic>button:not(.promo){font-size:clamp(10px,3vw,14px);letter-spacing:0}
+ .mosaic .promo b{font-size:13px;margin-top:16px}
+ .stories button:first-child{font-size:24px}
+ .quotes p{font-size:17px}
+ .gallery h2{font-size:18px}
+}
+.homeProducts{display:flex;align-items:center;background:#f3f4f8}
+.homeProducts img{width:50%;mix-blend-mode:multiply}
+@media(max-width:680px){#nav.open{max-height:calc(100dvh - 143px)}.service{font-size:clamp(12px,3.4vw,14px)}}
