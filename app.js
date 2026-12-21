@@ -206,8 +206,57 @@ document.addEventListener('keydown',e=>{
  if(opened){let btn=opened;fold();btn.focus()}
  else if(nav.classList.contains('open')){menu(false);$('menu').focus()}
 })
-addEventListener('resize',fold)
+addEventListener('resize',()=>{fold();const side=$('sideCategories');if(side&&!narrow.matches)side.open=true})
 addEventListener('scroll',()=>{if(opened&&!narrow.matches)fold()},{passive:true})
+let large=false,page=1,sku=null
+const homePath='<a href="#inicio">Inicio</a>'
+const pathFor=i=>'#/producto/'+i
+const delivery='<a href="https://felz.com/es/delivery" target="_blank" rel="noopener">Ver opciones de entrega ↗</a>'
+const families=panelIds.map(id=>[id,panels.get(id).flatMap(col=>col[1])])
+function picture(i){return '<img src="'+src(i)+'" alt="'+p[i][0]+' '+p[i][1]+'">'}
+function card(i,home=false){
+ const [n,u,v]=p[i],liked=fav.includes(i)
+ return `<article class="card"><a class="photo" href="${pathFor(i)}">${picture(i)}</a><button class="fav ${liked?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${liked}">${icon('heart')}</button><a class="name" href="${pathFor(i)}">${n}${home?' · '+u:''}</a><div class="cost">${home?'':'<small>'+u+'</small>'}<b class="price">${money(v)}</b></div>${home?'':'<div class="buy"><button data-add="'+i+'" aria-label="Agregar '+n+'">'+icon('bag')+' Añadir</button><a href="'+pathFor(i)+'">Info</a></div>'}</article>`
+}
+function detailsPage(i){
+ const [name,size,price]=p[i],department=panelIds.find(k=>groups[k].includes(i)),siblings=groups[department],leaf=panels.get(department).flatMap(c=>c[1]).find(k=>groups[k].includes(i))
+ const related=[...new Set([...groups[leaf],...siblings])].filter(k=>k!==i).slice(0,4)
+ $('crumb').innerHTML=[homePath,linkCat(0),linkCat(department),linkCat(leaf),name].join(' &nbsp; » &nbsp; ')
+ $('title').textContent=name
+ $('item').innerHTML=`<div class="itemMain"><button class="bigImage" aria-label="Ampliar imagen" data-zoom="${i}">${icon('search')}${picture(i)}</button><div class="description"><p>${linkCat(leaf)} · ${size}</p><p>${restricted(i)?'Venta exclusiva a mayores de 18 años. ':''}Consulta la disponibilidad en tu sucursal Felz.</p><details><summary>Presentación</summary><p>${name} · ${size}</p></details><details><summary>Entrega a domicilio</summary><p>Busca Felz en Uber Eats, Rappi o DiDi. Elige tu sucursal para ver la cobertura y los tiempos de entrega.</p>${delivery}</details><details><summary>Información adicional</summary><p>Precio de referencia en pesos mexicanos. La canasta guarda tu lista en este dispositivo.</p></details><div class="detailPrice">${money(price)} <small>MXN</small></div><div class="itemTools"><input aria-label="Cantidad" type="number" id="units" min="1" max="99" value="1"><button class="pill" data-add="${i}" data-many="yes">${icon('bag')} Añadir</button><button data-fav="${i}" class="wish" aria-pressed="${fav.includes(i)}" aria-label="Favorito">${icon('heart')}</button></div></div></div><h2>Productos relacionados</h2><div class="related">${related.map(j=>card(j)).join('')}</div>`
+}
+function arrange(home,q,ids,extra){
+ const detail=sku!==null,directory=!home&&!q&&mode===0,side=!home&&!directory&&!detail
+ document.body.classList.toggle('directory',directory)
+ document.body.classList.toggle('single',detail)
+ $('item').hidden=!detail;$('listing').hidden=detail;$('directory').hidden=!directory
+ $('storeSide').hidden=!side;$('productPages').hidden=true
+ $('all').hidden=home||directory||detail
+ $('filters').hidden=home||detail||directory||!ids.length
+ $('adultNotice').hidden=detail||!ids.some(restricted)
+ $('priceNote').hidden=detail
+ $('listing').classList.toggle('withSide',side)
+ if(detail){detailsPage(sku);return}
+ const parent=owner.get(mode)??mode,children=families.find(f=>f[0]===parent)?.[1]||panelIds
+ $('crumb').innerHTML=[homePath,...(mode===0&&!q?[]:[linkCat(0)]),...(!q&&parent!==mode?[linkCat(parent)]:[]),q?'Búsqueda':$('title').textContent].join(' &nbsp; » &nbsp; ')
+ if(directory){
+ const mosaics=['tile t3','tile t1','tile t2','scene s0','tile t0','homeProducts','scene s1','scene s6']
+ $('directory').innerHTML='<h2>Departamentos de Felz</h2><div class="deptCards">'+[...panelIds,6,7].map((id,j)=>linkCat(id,'<span class="'+mosaics[j]+'">'+(j===5?picture(56)+picture(46):'')+'</span><b>'+cats[id]+'</b>')).join('')+'</div><h2>Favoritos de Felz</h2>'
+ }
+ if(side){
+ const head=panels.has(parent)?parent:0
+ $('storeSide').innerHTML='<details id="sideCategories" '+(innerWidth>900?'open':'')+'><summary>Categorías</summary><div>'+linkCat(head,cats[head],'rootCat')+children.map(i=>linkCat(i,cats[i],mode===i?'chosen':'')).join('')+'</div></details><div class="coverage"><b>Entrega a domicilio</b>'+delivery+'</div>'
+ }
+ const limit=large?12:25,showAll=home||directory
+ const pages=Math.max(1,Math.ceil(ids.length/limit));page=Math.min(page,pages)
+ const start=showAll?0:(page-1)*limit,last=showAll?ids.length:Math.min(ids.length,start+limit)
+ $('result').textContent=ids.length?'Mostrando '+(start+1)+'–'+last+' de '+ids.length+(extra?' con precio':' resultados'):''
+ $('listing').classList.toggle('large',large&&!showAll)
+ $('fine').setAttribute('aria-pressed',String(!large));$('coarse').setAttribute('aria-pressed',String(large))
+ if(!showAll&&pages>1){$('productPages').hidden=false;$('productPages').innerHTML=Array.from({length:pages},(_,k)=>'<button data-page="'+(k+1)+'" aria-current="'+(page===k+1?'page':'false')+'">'+(k+1)+'</button>').join('')}
+ $('grid').innerHTML=ids.slice(start,last).map(i=>card(i,home)).join('')||'<p style="grid-column:1/-1">'+(mode===-2?'Toca el corazón de un producto para guardarlo aquí.':'No encontramos ese producto. Prueba con otra marca o presentación.')+'</p>'
+}
+
 function render(){
 let q=$('q').value.trim(),ids=mode===-1?order.slice(0,18):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+(aliases[i]||'')+(restricted(i)?' alcohol':'')+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
 let home=mode===-1
@@ -220,10 +269,7 @@ if(!home){let sort=$('sort').value;if(sort==='abc')ids.sort((a,b)=>p[a][0].local
 $('title').textContent=q?'Resultados ('+(ids.length+extra)+')':mode===-1?'Favoritos de Felz':mode===-2?'Mis favoritos':cats[mode]
 $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
 document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===(owner.get(mode)??mode)))
-$('grid').innerHTML=ids.map((i,j)=>{
-let [n,u,v]=p[i],like=fav.includes(i)
-return `<article class="card" style="--bg:${colors[j%6]}"><button class="photo" data-view="${i}"><img src="${src(i)}" alt="${n} ${u}"></button><button class="fav ${like?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${like}">${icon('heart')}</button><button class="name" data-view="${i}">${n}</button><small>${u}</small><b class="price">${money(v)}</b><button class="add" data-add="${i}" aria-label="Agregar ${n}"><span>+</span></button></article>`
-}).join('')||'<p style="grid-column:1/-1">'+(mode===-2?'Toca el corazón de un producto para guardarlo aquí.':'No encontramos ese producto. Prueba con otra marca o presentación.')+'</p>'
+arrange(home,q,ids,extra)
 save()}
 function show(m){
 let hash=m===-1?'#inicio':m===-2?'#favoritos':'#/'+slugs[m]
@@ -232,22 +278,27 @@ if(location.hash===hash)route();else location.hash=hash
 function route(){
 menu(false);if($('drawer').open)$('drawer').close()
 let hash=location.hash,anchor=$(hash.slice(1))
-mode=hash==='#favoritos'?-2:hash.startsWith('#/')?slugs.indexOf(hash.slice(2)):-1
+const match=hash.match(/^#\/producto\/(\d+)$/)
+sku=match&&order.includes(+match[1])?+match[1]:null
+page=1
+mode=sku!==null?-3:hash==='#favoritos'?-2:hash.startsWith('#/')?slugs.indexOf(hash.slice(2)):-1
 $('q').value='';$('sort').value='default';render()
 document.title=mode===-1?'Felz | Tu tienda de la esquina':$('title').textContent+' | Felz'
 $('grid').scrollLeft=0
 if(anchor)anchor.scrollIntoView();else window.scrollTo(0,0);sticky();toast.hidden=true
 }
 window.addEventListener('hashchange',route)
-$('sort').onchange=render
+$('sort').onchange=()=>{page=1;render()}
 function panel(label,html){$('heading').textContent=label;$('body').innerHTML=html;if(!$('drawer').open){$('drawer').showModal();$('drawer').scrollTop=0}}
 function basket(review=false){let sum=0,html=Object.keys(cart).map(i=>{let [n,u,v]=p[i],qty=cart[i];sum+=qty*v;return `<div class="line"><img src="${src(i)}" alt=""><div><b>${n}</b><small>${u}</small>${review?qty+(qty===1?' unidad':' unidades'):`<div class="qty"><button data-minus="${i}" aria-label="Quitar ${n}">−</button>${qty}<button data-add="${i}" aria-label="Sumar ${n}">+</button></div>`}</div><b>${money(qty*v)}</b></div>`}).join('')
 panel(review?'Mi lista de compra':'Mi canasta',sum?html+`<div class="head total">Subtotal <b>${money(sum)}</b></div><p class="note">Precios de referencia en MXN. Tu lista se guarda en este dispositivo. No se envían pedidos ni se realizan cobros.</p><button class="pill" data-act="${review?'edit':'review'}">${review?'Editar canasta':'Revisar lista'}</button><button class="pill secondary" data-act="copy">Copiar lista</button><button class="pill secondary" data-act="exit">Seguir explorando</button>`:'<p>Tu canasta está vacía.</p><button class="pill" data-act="shop">Explorar productos</button>')}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
 if('cat'in d)show(+d.cat)
 if('fav'in d){let i=+d.fav;fav=fav.includes(i)?fav.filter(n=>n!==i):fav.concat(i);render()}
-if('view'in d){let i=+d.view,[n,u,v,c]=p[i];panel(cats[c],`<img class="detail" src="${src(i)}" alt="${n}"><h2>${n}</h2><p class="note">${u} · Precio de referencia${restricted(i)?' · Solo mayores de 18 años':''}</p><button class="pill" data-add="${i}">Agregar a mi canasta · ${money(v)}</button>`)}
-if('add'in d||'minus'in d){let i=d.add??d.minus;cart[i]=(cart[i]||0)+('add'in d?1:-1);if(!cart[i])delete cart[i];save();if($('drawer').open)basket();else notifyCart(+i)}
+if('zoom'in d)panel(p[d.zoom][0],'<div class="zoomImage">'+picture(+d.zoom)+'</div>')
+if(b.id==='fine'||b.id==='coarse'){large=b.id==='coarse';page=1;render()}
+if(d.page){page=+d.page;render();$('title').scrollIntoView({block:'start'})}
+if('add'in d||'minus'in d){let i=d.add??d.minus;let units=d.many?$('units'):null;if(units&&!units.reportValidity())return;cart[i]=(cart[i]||0)+('add'in d?(units?Number(units.value)||1:1):-1);if(!cart[i])delete cart[i];save();if($('drawer').open)basket();else notifyCart(+i)}
 if(d.act==='review'||d.act==='edit')basket(d.act==='review')
 if(d.act==='exit'||d.act==='shop'||b.id==='close')$('drawer').close()
 if(d.act==='shop')show(0);if(b.id==='explore')show([10,0,2][slide]);if(d.slide)rotate(+d.slide);if(d.move)move(+d.move)
@@ -256,12 +307,12 @@ if(b.id==='likes')show(-2)
 if(b.id==='bag'||d.act==='bag'){toast.hidden=true;basket()}
 if(d.act==='copy')copyList(b)
 if(d.scroll)scrollDepartments(+d.scroll)
-if(d.tip)tip(+d.tip)
+
 if(d.read)readStory(+d.read)})
 $('drawer').onclick=e=>{if(e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
 $('search').onsubmit=e=>{e.preventDefault();if(!$('q').value.trim())return show(0);$('q').blur();window.scrollTo(0,0)}
 $('q').oninput=()=>{if(!$('q').value.trim()){route();return}
-menu(false);mode=0;render();if(scrollY>250)window.scrollTo(0,0)}
+menu(false);sku=null;page=1;mode=0;render();if(scrollY>250)window.scrollTo(0,0)}
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();route()}})
 let slide=0
 function rotate(step){
@@ -300,10 +351,6 @@ function scrollDepartments(step){
  let delta=el.children[1].offsetLeft-el.children[0].offsetLeft
  el.scrollTo({left:step>0&&el.scrollLeft>=max-2?0:step<0&&el.scrollLeft<2?max:el.scrollLeft+step*delta,behavior:'smooth'})
 }
-const tips=['Para que las papas sigan crujientes, abre la bolsa justo antes de servirlas.','¿Te sobró pan de caja? Congélalo por rebanadas y tuesta sólo las que vas a comer.','Para una tarde de películas, sirve las papas y las botanas de maíz en tazones separados.']
-let tipIndex=0
-function tip(step){tipIndex=(tipIndex+step+tips.length)%tips.length;$('tip').textContent=tips[tipIndex]}
-tip(0)
 const recipes=[
  [3,'Botanas para compartir','Para dos · 5 minutos','Papas con sal, botanas de maíz y refrescos.',['Sirve las papas y los triángulos de maíz por separado.','Acompaña con refrescos bien fríos.'],[3,16,0,1]],
  [5,'Marías con leche','Para uno · 2 minutos','Galletas Marías y un vaso de leche.',['Elige leche entera o deslactosada.','Sumerge cada galleta justo antes de comerla para que conserve su textura.'],[13,6,7]],
@@ -318,7 +365,7 @@ function readStory(index){
 $('strip').innerHTML=[[7,0],[6,7],[2,8],[4,2],[0,3],[1,6],[3,12],[5,7],[8,0]].map(([image,id])=>'<button aria-label="'+cats[id]+'" class="scene s'+image+'" data-cat="'+id+'"></button>').join('')
 function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=x-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(y-e.changedTouches[0].clientY)*1.4)fn(Math.sign(dx))})}
 swipe(document.querySelector('.banner'),rotate)
-swipe(document.querySelector('.quotes'),tip)
+
 
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(location.hash===a.hash)route()}))
 route()
