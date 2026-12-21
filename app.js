@@ -10,7 +10,7 @@ const cats=['Todo el súper','Bebidas','Botanas','Lácteos','Pan y galletas','De
 const order=[0,3,6,9,14,16,12,19,2,8,7,1,13,10,17,4,15,18,11,5],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>i+(i===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
 const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10,11],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
 try{cart=JSON.parse(localStorage.felzCart||'{}');fav=JSON.parse(localStorage.felzFav||'[]')}catch{}
-function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*x[2],0));$('bag').ariaLabel='Mi canasta, '+num+' productos';$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
+function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*x[2],0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
 $('nav').innerHTML=cats.slice(0,6).map((c,i)=>'<button data-cat="'+i+'">'+c+'</button>').join('')+'<a href="#revista">Revista</a><button data-cat="10">Navidad</button>'
 function render(){
 let q=$('q').value.trim(),ids=mode===-1?order.slice(0,12):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||p[i][3]===mode||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
@@ -24,7 +24,7 @@ $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
 document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav [data-cat]').forEach(b=>b.classList.toggle('active',+b.dataset.cat===mode))
 $('grid').innerHTML=ids.map((i,j)=>{
 let [n,u,v]=p[i],like=fav.includes(i)
-return `<article class="card" style="--bg:${colors[j%6]}"><button class="photo" data-view="${i}"><img src="${src(i)}" alt="${n} ${u}"></button><button class="fav ${like?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${like}">${icon('heart')}</button><button class="name" data-view="${i}">${n}</button><small>${u}</small><b class="price">${money(v)}</b><button class="add" data-add="${i}" aria-label="Agregar ${n}">+</button></article>`
+return `<article class="card" style="--bg:${colors[j%6]}"><button class="photo" data-view="${i}"><img src="${src(i)}" alt="${n} ${u}"></button><button class="fav ${like?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${like}">${icon('heart')}</button><button class="name" data-view="${i}">${n}</button><small>${u}</small><b class="price">${money(v)}</b><button class="add" data-add="${i}" aria-label="Agregar ${n}"><span>+</span></button></article>`
 }).join('')||'<p style="grid-column:1/-1">'+(mode===-2?'Toca el corazón de un producto para guardarlo aquí.':'No encontramos ese producto. Prueba con otra marca o presentación.')+'</p>'
 save()}
 function show(m){
@@ -38,7 +38,7 @@ mode=hash==='#favoritos'?-2:hash.startsWith('#/')?slugs.indexOf(hash.slice(2)):-
 $('q').value='';$('sort').value='default';render()
 document.title=mode===-1?'Felz | Tu tienda de la esquina':$('title').textContent+' | Felz'
 $('grid').scrollLeft=0
-if(anchor)anchor.scrollIntoView();else window.scrollTo(0,0);sticky()
+if(anchor)anchor.scrollIntoView();else window.scrollTo(0,0);sticky();toast.hidden=true
 }
 window.addEventListener('hashchange',route)
 $('sort').onchange=render
