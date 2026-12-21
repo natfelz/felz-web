@@ -9,9 +9,16 @@ const cats=['Todo el súper','Bebidas','Botanas','Lácteos','Pan y galletas','De
 ['Jumex Mango','960 ml',28.45,1],['Jugo de Mango Jumex','413 ml',17.24,1],['Doritos Nacho','58 g',19.44,2],['Aceite de Soya Nutrioli','946 ml',48,5],['Frijoles Bayos Enteros La Costeña','560 g',20,5],['Jalapeños Enteros La Costeña','240 g',17,5]]
 const order=[20,0,3,44,21,37,16,43,40,6,24,12,39,22,9,38,32,41,1,35,14,31,19,23,2,8,7,26,13,10,17,4,15,18,5,25,27,28,29,30,33,34,36,45,46,47,48,49,50,51,52,54,55,56,57,58],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>catalogPhotos[i]||i+(Number(i)===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
 const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan de caja','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
+function restoreLists(){
+cart={};fav=[]
 try{cart=JSON.parse(localStorage.felzCart||'{}');fav=JSON.parse(localStorage.felzFav||'[]')}catch{}
-delete cart[11];fav=fav.filter(i=>p[i])
-function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*(x?.[2]||0),0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
+// Ignore obsolete products and invalid quantities saved by earlier versions.
+cart=Object.fromEntries(order.filter(i=>Number.isSafeInteger(cart?.[i])&&cart[i]>0).map(i=>[i,cart[i]]))
+fav=Array.isArray(fav)?order.filter(i=>fav.includes(i)):[]
+}
+restoreLists()
+function updateBadges(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*(x?.[2]||0),0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length}
+function save(){updateBadges();try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
 // Desktop disclosures and touch accordions share the same catalogue links.
 const nav=$('nav'),narrow=matchMedia('(max-width:900px)')
 // Stable product IDs keep stored baskets valid. Each navigation link opens a category.
@@ -138,13 +145,36 @@ function navGroup(id){
  return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+cats[id]+'</button><div class="mega '+(id===0?'general':'department')+'" id="panel-'+id+'" hidden>'+departmentMenu(id)+'</div></div>'
 }
 nav.innerHTML=[0,...panelIds].map(navGroup).join('')
+const families=panelIds.map(id=>[id,panels.get(id).flatMap(col=>col[1])])
+const synonyms={cervezas:'cerveza',chelas:'cerveza',chela:'cerveza',aguas:'agua',huevos:'huevo',leches:'leche',cocas:'coca',vinos:'vino',tequilas:'tequila',yogur:'yogurt',whiskey:'whisky',zero:'sinazucar',sodas:'refresco',soda:'refresco',papitas:'papas',lacteo:'lacteos',refrescos:'refresco',cheve:'cerveza',botanitas:'botana',licor:'licores'}
+function searchTerms(q){
+ return q.toLowerCase().trim().split(/\s+/).filter(Boolean).map(word=>Object.hasOwn(synonyms,norm(word))?synonyms[norm(word)]:norm(word)||'!')
+}
+function matchesTerms(terms,fields){
+ if(!terms.length)return true
+ const words=fields.filter(Boolean).map(norm)
+ return terms.every(k=>{
+  if(['ron','te','sal'].includes(k))return fields.some(f=>f&&f.split(/[^a-záéíóúüñ0-9]+/i).some(word=>norm(word)===k))
+  return words.some(w=>w.includes(k))
+ })
+}
+const searchIndex=order.reduce((index,i)=>{
+ const [name,size,,leaf]=p[i]
+ const [parent,children]=families.find(([id])=>groups[id].includes(i))
+ const child=children.find(k=>groups[k].includes(i))
+ const spirit=i>=24&&i<=31
+ index[i]=[name,size,name+size,leaf===child?'':cats[leaf],spirit&&i<=29?'':cats[child],aliases[i],
+ restricted(i)?'alcohol licores':parent===panelIds[3]?'lácteos':cats[parent],
+ spirit?'destilados':'',i===1?'coca zero':'',i===16?'botanas maiz':'']
+ return index
+},{})
 function inStore(q,ids){
- const terms=q.split(/\s+/).map(norm)
+ const terms=searchTerms(q)
  const rows=[]
  for(const [id,entries] of samples){
   const parent=owner.get(id)
   if(mode!==0&&mode!==id&&mode!==parent)continue
-  const matches=entries.filter(t=>terms.every(k=>norm(cats[parent]+cats[id]+t).includes(k)))
+  const matches=entries.filter(t=>matchesTerms(terms,[parent===panelIds[3]?(cats[id]==='Huevo fresco'?'':'lácteos'):cats[parent],cats[id],t]))
   if(matches.length)rows.push([id,matches])
  }
  const onlyStore=!ids.length&&rows.length>0
@@ -156,6 +186,19 @@ function inStore(q,ids){
  section.innerHTML=rows.length?'<h3>'+(onlyStore?'En tienda':'También en tienda')+'</h3><p>Consulta precio y disponibilidad en tu sucursal.'+(adult?' Solo para mayores de 18 años.':'')+'</p><div class="ranges">'+rows.map(([id,items])=>'<article>'+(mode===id?'':linkCat(id))+'<ul>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></article>').join('')+'</div>':''
  return rows.reduce((n,r)=>n+r[1].length,0)
 }
+// Keep shopping lists in sync without resetting a form or product quantity.
+addEventListener('storage',e=>{
+ if(!['felzCart','felzFav',null].includes(e.key))return
+ restoreLists()
+ updateBadges()
+ if($('drawer').open&&['Mi canasta','Mi lista de compra'].includes($('heading').textContent))basket($('heading').textContent==='Mi lista de compra')
+ if(mode===-2)render()
+ else document.querySelectorAll('[data-fav]').forEach(el=>{
+  const liked=fav.includes(+el.dataset.fav)
+  el.setAttribute('aria-pressed',String(liked))
+  if(el.classList.contains('fav'))el.classList.toggle('saved',liked)
+ })
+})
 const shade=document.createElement('div')
 shade.className='dim';shade.hidden=true;shade.setAttribute('aria-hidden','true')
 nav.after(shade)
@@ -191,18 +234,27 @@ for(const btn of nav.querySelectorAll('.trigger')){
  })
  btn.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){e.preventDefault();reveal(btn);btn.nextElementSibling.querySelector('a,button').focus()}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   e.preventDefault()
+   const all=[...nav.querySelectorAll('.trigger')]
+   all[(all.indexOf(btn)+(e.key==='ArrowRight'?1:-1)+all.length)%all.length].focus()
+  }
  })
 }
 nav.addEventListener('click',e=>{
  if(e.target.closest('.mega button, a'))menu(false)
 })
-nav.addEventListener('focusout',e=>{if(e.relatedTarget&&!nav.contains(e.relatedTarget))fold()})
+nav.addEventListener('focusout',e=>{if(e.relatedTarget&&!nav.contains(e.relatedTarget)&&e.relatedTarget!==$('menu'))menu(false)})
 nav.addEventListener('focusin',e=>{if(opened&&!opened.parentElement.contains(e.target))fold()})
 document.addEventListener('pointerdown',e=>{
+ const side=$('sideCategories')
+ if(side&&narrow.matches&&!side.contains(e.target))side.open=false
  if(!nav.contains(e.target)&&!$('menu').contains(e.target))menu(false)
 })
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
+ const side=$('sideCategories')
+ if(side?.open&&narrow.matches){side.open=false;side.querySelector('summary').focus();return}
  if(opened){let btn=opened;fold();btn.focus()}
  else if(nav.classList.contains('open')){menu(false);$('menu').focus()}
 })
@@ -212,18 +264,17 @@ let large=false,page=1,sku=null
 const homePath='<a href="#inicio">Inicio</a>'
 const pathFor=i=>'#/producto/'+i
 const delivery='<a href="#/entregas">Ver opciones de entrega →</a>'
-const families=panelIds.map(id=>[id,panels.get(id).flatMap(col=>col[1])])
 function picture(i){return '<img src="'+src(i)+'" alt="'+p[i][0]+' '+p[i][1]+'">'}
 function card(i,home=false){
  const [n,u,v]=p[i],liked=fav.includes(i)
- return `<article class="card"><a class="photo" href="${pathFor(i)}">${picture(i)}</a><button class="fav ${liked?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${liked}">${icon('heart')}</button><a class="name" href="${pathFor(i)}">${n}${home?' · '+u:''}</a><div class="cost">${home?'':'<small>'+u+'</small>'}<b class="price">${money(v)}</b></div>${home?'':'<div class="buy"><button data-add="'+i+'" aria-label="Agregar '+n+'">'+icon('bag')+' Añadir</button><a href="'+pathFor(i)+'">Info</a></div>'}</article>`
+ return `<article class="card"><a class="photo" href="${pathFor(i)}">${picture(i)}</a><button class="fav ${liked?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n} · ${u}" aria-pressed="${liked}">${icon('heart')}</button><a class="name" href="${pathFor(i)}">${n}${home?' · '+u:''}</a><div class="cost">${home?'':'<small>'+u+'</small>'}<b class="price">${money(v)}</b></div>${home?'':'<div class="buy"><button data-add="'+i+'" aria-label="Agregar '+n+' · '+u+'">'+icon('bag')+' Añadir</button><a href="'+pathFor(i)+'">Info</a></div>'}</article>`
 }
 function detailsPage(i){
  const [name,size,price]=p[i],department=panelIds.find(k=>groups[k].includes(i)),siblings=groups[department],leaf=panels.get(department).flatMap(c=>c[1]).find(k=>groups[k].includes(i))
  const related=[...new Set([...groups[leaf],...siblings])].filter(k=>k!==i).slice(0,4)
  $('crumb').innerHTML=[homePath,linkCat(0),linkCat(department),linkCat(leaf),name].join(' &nbsp; » &nbsp; ')
  $('title').textContent=name
- $('item').innerHTML=`<div class="itemMain"><button class="bigImage" aria-label="Ampliar imagen" data-zoom="${i}">${icon('search')}${picture(i)}</button><div class="description"><p>${linkCat(leaf)} · ${size}</p><p>${restricted(i)?'Venta exclusiva a mayores de 18 años. ':''}Consulta la disponibilidad en tu sucursal Felz.</p><details><summary>Presentación</summary><p>${name} · ${size}</p></details><details><summary>Entrega a domicilio</summary><p>Busca Felz en Uber Eats, Rappi o DiDi. Elige tu sucursal para ver la cobertura y los tiempos de entrega.</p>${delivery}</details><details><summary>Información adicional</summary><p>Precio de referencia en pesos mexicanos. La canasta guarda tu lista en este dispositivo.</p></details><div class="detailPrice">${money(price)} <small>MXN</small></div><div class="itemTools"><input aria-label="Cantidad" type="number" id="units" min="1" max="99" value="1"><button class="pill" data-add="${i}" data-many="yes">${icon('bag')} Añadir</button><button data-fav="${i}" class="wish" aria-pressed="${fav.includes(i)}" aria-label="Favorito">${icon('heart')}</button></div></div></div><h2>Productos relacionados</h2><div class="related">${related.map(j=>card(j)).join('')}</div>`
+ $('item').innerHTML=`<div class="itemMain"><button class="bigImage" aria-label="Ampliar imagen" data-zoom="${i}">${icon('search')}${picture(i)}</button><div class="description"><p>${linkCat(leaf)} · ${size}</p><p>${restricted(i)?'Venta exclusiva a mayores de 18 años. ':''}Consulta la disponibilidad en tu sucursal Felz.</p><details><summary>Presentación</summary><p>${name} · ${size}</p></details><details><summary>Entrega a domicilio</summary><p>Busca Felz en Uber Eats, Rappi o DiDi. Elige tu sucursal para ver la cobertura y los tiempos de entrega.</p>${delivery}</details><details><summary>Información adicional</summary><p>Precio de referencia en pesos mexicanos. La canasta guarda tu lista en este dispositivo.</p></details><div class="detailPrice">${money(price)} <small>MXN</small></div><div class="itemTools"><input aria-label="Cantidad" type="number" required id="units" min="1" max="99" value="1"><button class="pill" data-add="${i}" data-many="yes">${icon('bag')} Añadir</button><button data-fav="${i}" class="wish" aria-pressed="${fav.includes(i)}" aria-label="Favorito">${icon('heart')}</button></div></div></div><h2>Productos relacionados</h2><div class="related">${related.map(j=>card(j)).join('')}</div>`
 }
 function arrange(home,q,ids,extra){
  const detail=sku!==null,directory=!home&&!q&&mode===0,side=!home&&!directory&&!detail
@@ -236,6 +287,8 @@ function arrange(home,q,ids,extra){
  $('adultNotice').hidden=detail||!ids.some(restricted)
  $('priceNote').hidden=detail
  $('listing').classList.toggle('withSide',side)
+ $('title').setAttribute('role','heading')
+ $('title').setAttribute('aria-level',home?'2':'1')
  if(detail){detailsPage(sku);return}
  const parent=owner.get(mode)??mode,children=families.find(f=>f[0]===parent)?.[1]||panelIds
  $('crumb').innerHTML=[homePath,...(mode===0&&!q?[]:[linkCat(0)]),...(!q&&parent!==mode?[linkCat(parent)]:[]),q?'Búsqueda':$('title').textContent].join(' &nbsp; » &nbsp; ')
@@ -259,7 +312,9 @@ function arrange(home,q,ids,extra){
 
 function render(){
 $('infoPage').hidden=true;$('infoPage').innerHTML='';$('catalog').hidden=false
-let q=$('q').value.trim(),ids=mode===-1?order.slice(0,18):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+(aliases[i]||'')+(restricted(i)?' alcohol':'')+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
+let q=$('q').value.trim(),terms=searchTerms(q)
+let ids=mode===-1?order.slice(0,18):mode===-2?order.filter(i=>fav.includes(i)):
+ order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&matchesTerms(terms,searchIndex[i]))
 let home=mode===-1
 $('hero').hidden=!home;$('lower').hidden=!home;$('crumb').hidden=home;$('filters').hidden=home
 document.body.classList.toggle('browsing',!home)
@@ -267,18 +322,18 @@ const extra=inStore(q,ids)
 $('adultNotice').hidden=!ids.some(restricted)
 $('result').textContent=ids.length+' producto'+(ids.length===1?'':'s')+(extra?' con precio':'')
 if(!home){let sort=$('sort').value;if(sort==='abc')ids.sort((a,b)=>p[a][0].localeCompare(p[b][0],'es'));else if(sort!=='default')ids.sort((a,b)=>(p[a][2]-p[b][2])*(sort==='asc'?1:-1))}
-$('title').textContent=q?'Resultados ('+(ids.length+extra)+')':mode===-1?'Favoritos de Felz':mode===-2?'Mis favoritos':cats[mode]
+$('title').textContent=q?'Resultados para «'+q+'» ('+(ids.length+extra)+')':mode===-1?'Favoritos de Felz':mode===-2?'Mis favoritos':cats[mode]
 $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
 document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===(owner.get(mode)??mode)))
 arrange(home,q,ids,extra)
-save()}
+updateBadges()}
 function show(m){
 let hash=m===-1?'#inicio':m===-2?'#favoritos':'#/'+slugs[m]
 if(location.hash===hash)route();else location.hash=hash
 }
 function route(){
 menu(false);if($('drawer').open)$('drawer').close()
-let hash=location.hash,anchor=$(hash.slice(1))
+let hash=location.hash,anchor=['#revista','#departamentos','#nosotros','#entregas'].includes(hash)?$(hash.slice(1)):null
 if(Object.hasOwn(felzPages,hash)){
  const [title,content]=felzPages[hash]
  mode=-1;sku=null;page=1;$('q').value='';$('sort').value='default'
@@ -288,45 +343,82 @@ if(Object.hasOwn(felzPages,hash)){
  const info=$('infoPage')
  info.innerHTML='<div class="infoPath"><a href="#inicio">Inicio</a> / '+title+'</div><h1>'+title+'</h1>'+content
  info.hidden=false;document.title=title+' | Felz'
- save();toast.hidden=true;window.scrollTo(0,0);sticky();return
+ updateBadges();toast.hidden=true;window.scrollTo(0,0);sticky();return
 }
+const query=hash.startsWith('#/buscar?')?new URLSearchParams(hash.slice(9)).get('q')?.slice(0,120):''
 const match=hash.match(/^#\/producto\/(\d+)$/)
 sku=match&&order.includes(+match[1])?+match[1]:null
 page=1
-mode=sku!==null?-3:hash==='#favoritos'?-2:hash.startsWith('#/')?slugs.indexOf(hash.slice(2)):-1
-$('q').value='';$('sort').value='default';render()
+mode=query?0:sku!==null?-3:hash==='#favoritos'?-2:hash.startsWith('#/')?slugs.indexOf(hash.slice(2)):-1
+$('q').value=query||''
+const state=typeof history==='undefined'?null:history.state
+$('sort').value=state?.sort||'default'
+page=state?.page||1
+render()
 document.title=mode===-1?'Felz | Tu tienda de la esquina':$('title').textContent+' | Felz'
 $('grid').scrollLeft=0
 if(anchor)anchor.scrollIntoView();else window.scrollTo(0,0);sticky();toast.hidden=true
 }
 window.addEventListener('hashchange',route)
-$('sort').onchange=()=>{page=1;render()}
+function rememberView(){
+ history.replaceState({...history.state,page,sort:$('sort').value},'')
+}
+$('sort').onchange=()=>{page=1;render();rememberView()}
 function panel(label,html){$('heading').textContent=label;$('body').innerHTML=html;if(!$('drawer').open){$('drawer').showModal();$('drawer').scrollTop=0}}
 function basket(review=false){let sum=0,html=Object.keys(cart).map(i=>{let [n,u,v]=p[i],qty=cart[i];sum+=qty*v;return `<div class="line"><img src="${src(i)}" alt=""><div><b>${n}</b><small>${u}</small>${review?qty+(qty===1?' unidad':' unidades'):`<div class="qty"><button data-minus="${i}" aria-label="Quitar ${n}">−</button>${qty}<button data-add="${i}" aria-label="Sumar ${n}">+</button></div>`}</div><b>${money(qty*v)}</b></div>`}).join('')
 panel(review?'Mi lista de compra':'Mi canasta',sum?html+`<div class="head total">Subtotal <b>${money(sum)}</b></div><p class="note">Precios de referencia en MXN. Tu lista se guarda en este dispositivo. No se envían pedidos ni se realizan cobros.</p><button class="pill" data-act="${review?'edit':'review'}">${review?'Editar canasta':'Revisar lista'}</button><button class="pill secondary" data-act="copy">Copiar lista</button><button class="pill secondary" data-act="exit">Seguir explorando</button>`:'<p>Tu canasta está vacía.</p><button class="pill" data-act="shop">Explorar productos</button>')}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
-if(d.jump)$(d.jump).scrollIntoView({behavior:'smooth'})
+if(d.jump)$(d.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 if('cat'in d)show(+d.cat)
-if('fav'in d){let i=+d.fav;fav=fav.includes(i)?fav.filter(n=>n!==i):fav.concat(i);render()}
+if('fav'in d){
+ const i=+d.fav,liked=!fav.includes(i)
+ fav=liked?fav.concat(i):fav.filter(n=>n!==i)
+ if(mode===-2){save();render()}
+ else{
+  document.querySelectorAll('[data-fav="'+i+'"]').forEach(el=>{
+   el.setAttribute('aria-pressed',String(liked))
+   if(el.classList.contains('fav'))el.classList.toggle('saved',liked)
+  })
+  save()
+ }
+}
 if('zoom'in d)panel(p[d.zoom][0],'<div class="zoomImage">'+picture(+d.zoom)+'</div>')
-if(b.id==='fine'||b.id==='coarse'){large=b.id==='coarse';page=1;render()}
-if(d.page){page=+d.page;render();$('title').scrollIntoView({block:'start'})}
-if('add'in d||'minus'in d){let i=d.add??d.minus;let units=d.many?$('units'):null;if(units&&!units.reportValidity())return;cart[i]=(cart[i]||0)+('add'in d?(units?Number(units.value)||1:1):-1);if(!cart[i])delete cart[i];save();if($('drawer').open)basket();else notifyCart(+i)}
-if(d.act==='review'||d.act==='edit')basket(d.act==='review')
+if(b.id==='fine'||b.id==='coarse'){large=b.id==='coarse';page=1;render();rememberView()}
+if(d.page){page=+d.page;render();rememberView();$('title').scrollIntoView({block:'start'})}
+if('add'in d||'minus'in d){let i=d.add??d.minus;let units=d.many?$('units'):null;if(units&&!units.reportValidity())return;cart[i]=(cart[i]||0)+('add'in d?(units?Number(units.value)||1:1):-1);if(cart[i]<=0)delete cart[i];save();if($('drawer').open){
+ if(b.closest('.recipe')){b.textContent='En canasta · '+cart[i]+'  +';b.setAttribute('aria-label','Añadir otra unidad de '+p[i][0])}
+ else {basket();$('drawer').querySelector('[data-'+('minus'in d?'minus':'add')+'="'+i+'"]')?.focus({preventScroll:true})}
+}else notifyCart(+i)}
+if(d.act==='review'||d.act==='edit'){basket(d.act==='review');$('drawer').scrollTop=0;$('close').focus({preventScroll:true})}
 if(d.act==='exit'||d.act==='shop'||b.id==='close')$('drawer').close()
-if(d.act==='shop')show(0);if(b.id==='explore')show([10,0,2][slide]);if(d.slide)rotate(+d.slide);if(d.move)move(+d.move)
+if(d.act==='shop')show(0);if(b.id==='explore')show([10,5,panelIds[2]][slide]);if(d.slide)rotate(+d.slide);if(d.move)move(+d.move)
 if(b.id==='menu')menu(!$('nav').classList.contains('open'));if(b.id==='all')show(mode===0&&!$('q').value?-1:0)
 if(b.id==='likes')show(-2)
-if(b.id==='bag'||d.act==='bag'){toast.hidden=true;basket()}
+if(b.id==='bag'||d.act==='bag'){toast.hidden=true;basket();$('drawer').scrollTop=0}
 if(d.act==='copy')copyList(b)
 if(d.scroll)scrollDepartments(+d.scroll)
 
-if(d.read)readStory(+d.read)})
-$('drawer').onclick=e=>{if(e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
+if('read'in d)readStory(+d.read)})
+$('drawer').onclick=e=>{if(e.target===$('drawer')&&e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
 $('search').onsubmit=e=>{e.preventDefault();if(!$('q').value.trim())return show(0);$('q').blur();window.scrollTo(0,0)}
-$('q').oninput=()=>{if(!$('q').value.trim()){route();return}
-menu(false);sku=null;page=1;mode=0;render();if(scrollY>250)window.scrollTo(0,0)}
-$('q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();route()}})
+function exitSearch(){
+ if(location.hash.startsWith('#/buscar?')){
+  history.replaceState(null,'',history.state?.originHash||'#inicio')
+ }
+ route()
+}
+$('q').oninput=()=>{
+ const value=$('q').value.trim()
+ if(!value){exitSearch();return}
+ const editing=location.hash.startsWith('#/buscar?')
+ const originHash=editing?history.state?.originHash:location.hash
+ if(!editing)$('sort').value='default'
+ history[editing?'replaceState':'pushState']({originHash,sort:$('sort').value},'','#/buscar?'+new URLSearchParams({q:value}))
+ menu(false);sku=null;page=1;mode=0;render()
+ document.title=$('title').textContent+' | Felz'
+ if(scrollY>250)window.scrollTo(0,0)
+}
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();exitSearch()}})
 let slide=0
 function rotate(step){
 slide=(slide+step+3)%3
@@ -337,7 +429,7 @@ banner.style.backgroundPosition=slide===2?'center':''
 banner.querySelector('h1').innerHTML=['Navidad en<br>Felz','Tu despensa<br>en Felz','Botanas para<br>compartir'][slide]
 }
 function move(n){let g=$('grid'),x=g.scrollLeft+n*(g.children[1].offsetLeft-g.children[0].offsetLeft)
-g.scrollTo({left:x<0?g.scrollWidth:g.scrollLeft+g.clientWidth>=g.scrollWidth-2&&n>0?0:x,behavior:'smooth'})}
+g.scrollTo({left:x<0?g.scrollWidth:g.scrollLeft+g.clientWidth>=g.scrollWidth-2&&n>0?0:x,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function menu(on){if(!on)fold();$('nav').classList.toggle('open',on);$('menu').setAttribute('aria-expanded',String(on))}
 function sticky(){document.body.classList.toggle('compact',scrollY>260&&!matchMedia('(max-width:680px)').matches)}
 addEventListener('scroll',sticky,{passive:true})
@@ -355,14 +447,15 @@ async function copyList(b){
  try{await navigator.clipboard.writeText(value);b.textContent='Lista copiada'}
  catch{let area=document.createElement('textarea');area.value=value;area.readOnly=true;area.className='copylist';area.ariaLabel='Lista para copiar';b.replaceWith(area);area.select()}
 }
-const departments=[[panelIds[0],'tile t3'],[1,'tile t1'],[panelIds[2],'tile t2'],[3,'scene s0'],[5,'tile t0'],[6,'scene s1'],[7,'scene s6'],[8,'scene s2'],[panelIds[5],'homeProducts']]
+const departments=[[panelIds[0],'tile t3'],[1,'tile t1'],[panelIds[2],'tile t2'],[panelIds[3],'scene s0'],[5,'tile t0'],[6,'scene s1'],[7,'scene s6'],[8,'scene s2'],[panelIds[5],'homeProducts']]
+$('verBotanas').dataset.cat=panelIds[2]
 $('barTile').dataset.cat=panelIds[0]
 $('snackTile').dataset.cat=panelIds[2]
 $('departGrid').innerHTML=departments.map(([id,photo])=>'<button data-cat="'+id+'"><span class="'+photo+'">'+(photo==='homeProducts'?'<img src="'+src(56)+'" alt=""><img src="'+src(46)+'" alt="">':'')+'</span><span>'+cats[id]+'</span></button>').join('')
 function scrollDepartments(step){
  let el=$('departGrid'),max=el.scrollWidth-el.clientWidth
  let delta=el.children[1].offsetLeft-el.children[0].offsetLeft
- el.scrollTo({left:step>0&&el.scrollLeft>=max-2?0:step<0&&el.scrollLeft<2?max:el.scrollLeft+step*delta,behavior:'smooth'})
+ el.scrollTo({left:step>0&&el.scrollLeft>=max-2?0:step<0&&el.scrollLeft<2?max:el.scrollLeft+step*delta,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
 const recipes=[
  [3,'Botanas para compartir','Para dos · 5 minutos','Papas con sal, botanas de maíz y refrescos.',['Sirve las papas y los triángulos de maíz por separado.','Acompaña con refrescos bien fríos.'],[3,16,0,1]],
@@ -372,13 +465,18 @@ const recipes=[
 ]
 function readStory(index){
  let [pic,title,portions,ingredients,steps,products]=recipes[index]
- panel('Dentro de Felz','<div class="recipe"><div class="scene s'+pic+'"></div><h3>'+title+'</h3><p>'+portions+'</p><h3>Ingredientes</h3><p>'+ingredients+'</p><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h3>Encuentra en Felz</h3>'+products.map(i=>'<div class="line"><img src="'+src(i)+'" alt=""><div>'+p[i][0]+'<small>'+p[i][1]+'</small></div><button data-add="'+i+'">Agregar · '+money(p[i][2])+'</button></div>').join('')+'</div>')
+ panel('Dentro de Felz','<div class="recipe"><div class="scene s'+pic+'"></div><h3>'+title+'</h3><p>'+portions+'</p><h3>Ingredientes</h3><p>'+ingredients+'</p><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h3>Encuentra en Felz</h3>'+products.map(i=>'<div class="line"><img src="'+src(i)+'" alt=""><div>'+p[i][0]+'<small>'+p[i][1]+'</small></div><button data-add="'+i+'">Agregar · '+money(p[i][2])+'</button></div>').join('')+'<button class="pill" data-act="bag">Ver canasta</button></div>')
  $('drawer').scrollTop=0
 }
-$('strip').innerHTML=[[7,0],[6,7],[2,8],[4,2],[0,3],[1,6],[3,12],[5,7],[8,0]].map(([image,id])=>'<button aria-label="'+cats[id]+'" class="scene s'+image+'" data-cat="'+id+'"></button>').join('')
+$('strip').innerHTML=[[7,5],[6,7],[2,8],[4,panelIds[2]],[0,panelIds[3]],[1,6],[3,11],[5,7],[8,0]].map(([image,id])=>image===8?'<a href="#/entregas" aria-label="Entrega a domicilio" class="scene s8"></a>':'<button aria-label="'+cats[id]+'" class="scene s'+image+'" data-cat="'+id+'"></button>').join('')
 function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=x-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(y-e.changedTouches[0].clientY)*1.4)fn(Math.sign(dx))})}
 swipe(document.querySelector('.banner'),rotate)
 
 
-document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(location.hash===a.hash)route()}))
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="#"]')
+ if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ if(a.hash==='#contenido'){e.preventDefault();$('contenido').focus();$('contenido').scrollIntoView();return}
+ if(location.hash===a.hash){e.preventDefault();route()}
+})
 route()
