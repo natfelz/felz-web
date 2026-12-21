@@ -27,26 +27,77 @@ const subcategories=[
  ['papas-sal','Papas con sal',[3,5]],['papas-sabor','Papas saborizadas',[4]]
 ]
 for(const [slug,label,items] of subcategories){groups[cats.length]=items;cats.push(label);slugs.push(slug)}
-const sections={
- 1:[9,8,23],2:[11,12],3:[13,14],6:[15,16],7:[17,18],5:[19,20,21,22],
- 9:[24,23],11:[27,28],13:[25,26],20:[21,22],10:[2,1,7]
+// Menu headings are labels. Every leaf owns one destination across the six menus.
+const samples=new Map()
+function category(label,examples='',items=[]){
+ const slug=label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')
+ let id=slugs.indexOf(slug)
+ if(id<0){id=cats.length;cats.push(label);slugs.push(slug);groups[id]=items}
+ if(examples)samples.set(id,examples.split('|'))
+ return id
 }
-const layouts={1:[9,8,2],2:[11,12,1],3:[13,14,7],4:[6,7,3],5:[19,20,6],10:[2,1,7]}
+const departmentsNav=[
+ ['Cerveza y licores',[
+ ['Cervezas',[category('Cerveza nacional','Victoria Mega 1.2 L|Corona Extra 1.2 L'),category('Cerveza artesanal','Allende IPA en lata 355 ml|Allende IPA en botella 355 ml')]],
+ ['Destilados',[category('Tequila y mezcal','José Cuervo Especial Reposado 990 ml|Hornitos Reposado 200 ml|400 Conejos Espadín Joven 700 ml'),category('Ron y vodka','Bacardí Blanco 980 ml|Havana Club Añejo Especial 700 ml|Absolut Raspberry 750 ml'),category('Whisky','Passport Selection 700 ml|Johnnie Walker Red Label 1 L')]],
+ ['Vinos y cocteles',[category('Vinos tintos y blancos','Finca Las Moras Malbec 750 ml|L.A. Cetto Merlot 750 ml|Finca Las Moras Sauvignon Blanc 750 ml'),category('Bebidas preparadas','Bacardí Ron y Coca-Cola 355 ml|BuzzBallz Piña Colada 187 ml')]]]],
+ ['Bebidas',[
+ ['Refrescos y jugos',[9,category('Refrescos de sabor','Jarritos Mandarina 2 L|Jarritos Tutifruti 2 L'),8,category('Té frío','Lipton Verde Cítricos 600 ml|Lipton Negro Limón 600 ml')]],
+ ['Agua y hielo',[category('Agua natural','Ciel 1 L|Bonafont garrafón 20 L'),category('Agua mineral','Peñafiel 1 L|Topo Chico 1.5 L'),category('Agua de sabor','Bonafont Agua Fresca Guayaba 1 L|Bonafont Agua Fresca Guayaba 1.5 L'),category('Hielo','Hielo en cubos 5 kg')]],
+ ['Hidratación y energía',[category('Sueros e isotónicas','Electrolit Fresa 625 ml|Electrolit Coco 625 ml|Powerade Moras 1 L'),category('Energéticas','Monster Green 473 ml')]]]],
+ ['Botanas y dulces',[
+ ['Botanas saladas',[11,category('Frituras de maíz','Cheetos Torciditos 55 g|Cheetos Xtra Flamin Hot 55 g',[16]),category('Cacahuates','Golden Nuts Dorados 110 g|Golden Nuts Enchilados 110 g'),category('Salsas para botana','La Botanera Clásica 370 ml|La Botanera Clásica 1 L')]],
+ ['Antojos dulces',[category('Chocolates','Kinder Chocolate 12.5 g|Kinder Chocolate en barra 21 g'),category('Pastelitos y pan dulce','Marinela Gansito 50 g|Bimbo Rebanadas 55 g'),7]],
+ ['Congelados',[category('Helados','Nestlé Mega Almonds 64 g|Nestlé Sándwich Tandem Vainilla 73 g'),category('Paletas','Nestlé Limón 83 g|Nestlé Fresa 83 g')]]]],
+ ['Lácteos y huevo',[
+ ['Leche y crema',[25,26,14]],['Refrigerados',[category('Yogurt y fermentados','Activia Bebible Ciruela Pasa 225 g|Alpura Batido Fresa 125 g|Yakult 80 ml')]],['Básicos',[category('Huevo fresco','El Calvario|San Juan')]]]],
+ ['Despensa',[
+ ['Desayuno',[6,category('Cereales',"Kellogg’s Froot Loops 90 g|Alpura Crunchy con aros de maíz 125 g")]],
+ ['Para cocinar',[category('Arroz y harinas','Verde Valle Super Extra 1 kg|Selecta Harina de trigo 1 kg'),category('Sopas y pastas','La Moderna Pluma 200 g|Knorr Letras 95 g'),19]],
+ ['Enlatados y salsas',[21,22,category('Aderezos y condimentos','La Costeña Catsup 320 g|Hunt’s BBQ Original 620 g')]]]],
+ ['Hogar y más',[
+ ['Limpieza',[category('Detergentes y suavizantes','Roma en polvo 500 g|Ace en polvo 250 g|Suavitel Fresco Aroma del Sol 750 ml'),category('Cloro y limpiadores','Cloralex 950 ml|Fabuloso Lavanda 1 L'),category('Papel y desechables','Vogue papel higiénico 600 hojas|Vasos desechables 10 piezas')]],
+ ['Cuidado diario',[category('Higiene personal','Colgate Cepillo Premier|Palmolive Oliva y Aloe Vera 120 g'),category('Alimento para mascotas','Pedigree Croquetas Res 500 g|Pedigree Filetes Cordero 100 g')]],
+ ['En mostrador',[category('Recargas','Recargas de tiempo aire en caja'),category('Tabaco','Cigarros en cajetilla · Solo para mayores de edad')]]]]
+]
+cats[9]='Refrescos de cola'
+const panels=new Map(),owner=new Map()
+for(const [name,cols] of departmentsNav){
+ const leaves=cols.flatMap(c=>c[1])
+ const id=category(name,'',leaves.flatMap(i=>groups[i]||[]))
+ groups[id]=leaves.flatMap(i=>groups[i]||[])
+ panels.set(id,cols)
+ for(const child of leaves)owner.set(child,id)
+}
 const linkCat=(id,label=cats[id],cls='')=>'<a class="'+cls+'" href="#/'+slugs[id]+'">'+label+'</a>'
-function column(id,ids=sections[id]){
- return '<div class="aisle">'+linkCat(id,cats[id],'subhead')+ids.map(i=>linkCat(i)).join('')+linkCat(id,'Ver '+cats[id].toLowerCase(),'see')+'</div>'
-}
-function generalMenu(){return [1,2,3,6,7,5].map(i=>column(i)).join('')}
+const panelIds=[...panels.keys()]
 function departmentMenu(id){
- const [a,b,c]=layouts[id]
- if(id===10||id===4)return layouts[id].map(i=>column(i)).join('')
- return column(id,[a,b])+column(a===19?b:a)+column(c)
+ return panels.get(id).map(([heading,links])=>'<div class="aisle"><span class="subhead">'+heading+'</span>'+links.map(i=>linkCat(i)).join('')+'</div>').join('')+
+ '<div class="menuFoot">'+linkCat(id,'Ver toda la sección →','see')+(id===panelIds[0]?'<span>Solo mayores de 18 años</span>':'')+'</div>'
 }
 function navGroup(id){
- return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+(id===10?'Navidad':cats[id])+'</button>'+
- '<div class="mega '+(id===0?'general':'department')+'" id="panel-'+id+'" hidden>'+(id===0?generalMenu():departmentMenu(id))+'</div></div>'
+ return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+cats[id]+'</button><div class="mega department" id="panel-'+id+'" hidden>'+departmentMenu(id)+'</div></div>'
 }
-nav.innerHTML=[0,1,2,3,4,5].map(navGroup).join('')+navGroup(10)
+nav.innerHTML=linkCat(0)+panelIds.map(navGroup).join('')
+nav.firstElementChild.addEventListener('pointerenter',()=>{if(!narrow.matches)fold()})
+function inStore(q,ids){
+ const terms=q.split(/\s+/).map(norm)
+ const rows=[]
+ for(const [id,entries] of samples){
+  const parent=owner.get(id)
+  if(mode!==0&&mode!==id&&mode!==parent)continue
+  const matches=entries.filter(t=>terms.every(k=>norm(cats[parent]+cats[id]+t).includes(k)))
+  if(matches.length)rows.push([id,matches])
+ }
+ const onlyStore=!ids.length&&rows.length>0
+ $('filters').hidden=mode===-1||onlyStore
+ document.querySelector('.shelf').hidden=onlyStore
+ const section=$('storeRange')
+ section.hidden=!rows.length
+ const adult=mode===panelIds[0]||owner.get(mode)===panelIds[0]||cats[mode]==='Tabaco'
+ section.innerHTML=rows.length?'<h3>'+(onlyStore?'En tienda':'También en tienda')+'</h3><p>Consulta precio y disponibilidad en tu sucursal.'+(adult?' Solo para mayores de 18 años.':'')+'</p><div class="ranges">'+rows.map(([id,items])=>'<article>'+(mode===id?'':linkCat(id))+'<ul>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></article>').join('')+'</div>':''
+ return rows.reduce((n,r)=>n+r[1].length,0)
+}
 const shade=document.createElement('div')
 shade.className='dim';shade.hidden=true;shade.setAttribute('aria-hidden','true')
 nav.after(shade)
@@ -77,7 +128,7 @@ for(const btn of nav.querySelectorAll('.trigger')){
  btn.addEventListener('click',e=>{
   if(narrow.matches||e.detail===0||e.pointerType==='touch'){
    if(opened===btn)fold()
-   else{reveal(btn);if(narrow.matches)btn.scrollIntoView({block:'nearest'})}
+   else{reveal(btn);if(narrow.matches)nav.scrollTop=btn.parentElement.offsetTop}
   }else show(+btn.dataset.group)
  })
  btn.addEventListener('keydown',e=>{
@@ -100,15 +151,16 @@ document.addEventListener('keydown',e=>{
 addEventListener('resize',fold)
 addEventListener('scroll',()=>{if(opened&&!narrow.matches)fold()},{passive:true})
 function render(){
-let q=$('q').value.trim(),ids=mode===-1?order.slice(0,12):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||p[i][3]===mode||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
+let q=$('q').value.trim(),ids=mode===-1?order.slice(0,12):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||(!panels.has(mode)&&p[i][3]===mode)||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
 let home=mode===-1
 $('hero').hidden=!home;$('lower').hidden=!home;$('crumb').hidden=home;$('filters').hidden=home
 document.body.classList.toggle('browsing',!home)
-$('result').textContent=ids.length+' producto'+(ids.length===1?'':'s')
+const extra=inStore(q,ids)
+$('result').textContent=ids.length+' producto'+(ids.length===1?'':'s')+(extra?' con precio':'')
 if(!home){let sort=$('sort').value;if(sort==='abc')ids.sort((a,b)=>p[a][0].localeCompare(p[b][0],'es'));else if(sort!=='default')ids.sort((a,b)=>(p[a][2]-p[b][2])*(sort==='asc'?1:-1))}
-$('title').textContent=q?'Resultados ('+ids.length+')':mode===-1?'La selección de diciembre':mode===-2?'Mis favoritos':cats[mode]
+$('title').textContent=q?'Resultados ('+(ids.length+extra)+')':mode===-1?'La selección de diciembre':mode===-2?'Mis favoritos':cats[mode]
 $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
-document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===mode))
+document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===(owner.get(mode)??mode)))
 $('grid').innerHTML=ids.map((i,j)=>{
 let [n,u,v]=p[i],like=fav.includes(i)
 return `<article class="card" style="--bg:${colors[j%6]}"><button class="photo" data-view="${i}"><img src="${src(i)}" alt="${n} ${u}"></button><button class="fav ${like?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${like}">${icon('heart')}</button><button class="name" data-view="${i}">${n}</button><small>${u}</small><b class="price">${money(v)}</b><button class="add" data-add="${i}" aria-label="Agregar ${n}"><span>+</span></button></article>`
