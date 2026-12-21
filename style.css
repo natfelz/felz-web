@@ -78,3 +78,5 @@ dialog .head{margin-bottom:28px}dialog h2{font-size:25px;letter-spacing:1px}.det
 @media(max-width:1150px){.right .utility{font-size:12px;letter-spacing:.4px}#nav .trigger{padding:0 8px;font-size:14px}}
 @media(max-width:900px){#nav .department{width:100%}#nav .group>.trigger{font-size:15px;padding:0 6%}#nav .mega a{padding:8px 0;font-size:15px}#nav .mega .see{font-size:14px}#nav .department .aisle:last-child{grid-column:1/-1;padding:16px 6%;background:#f6f7fa}}
 @media(max-width:680px){.banner{background-position:66% center}}
+.mosaic .promo b{color:var(--ink);padding:10px 16px;font-size:14px;line-height:1.25;border-radius:3px;margin-top:18px}
+@media(max-width:900px){#menu{font-size:0;letter-spacing:0;gap:0}#menu i{flex:none}.mosaic .promo b{margin-top:10px;padding:7px 10px;font-size:12px}}
