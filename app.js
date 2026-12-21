@@ -11,7 +11,90 @@ const order=[0,3,6,9,14,16,12,19,2,8,7,1,13,10,17,4,15,18,11,5],colors=['#ffebe4
 const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10,11],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
 try{cart=JSON.parse(localStorage.felzCart||'{}');fav=JSON.parse(localStorage.felzFav||'[]')}catch{}
 function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*x[2],0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
-$('nav').innerHTML=cats.slice(0,6).map((c,i)=>'<button data-cat="'+i+'">'+c+'</button>').join('')+'<a href="#revista">Revista</a><button data-cat="10">Navidad</button>'
+// Desktop disclosures and touch accordions share the same catalogue links.
+const nav=$('nav'),narrow=matchMedia('(max-width:900px)')
+const aisleData=[
+ [1,'Bebidas','tile t1',[[9,'Refrescos'],[8,'Jugos']],2,'Agua de mango y limón',3],
+ [2,'Botanas','tile t2',[[2,'Todas las botanas'],[1,'Bebidas para acompañar']],4,'Para compartir',null],
+ [3,'Lácteos','scene s0',[[3,'Leche y crema'],[4,'Pan y galletas']],5,'Carlota de limón',1],
+ [6,'Pan','tile t3',[[6,'Pan de caja'],[7,'Galletas']],1,'Sándwich dorado',2],
+ [7,'Galletas','scene s6',[[7,'Todas las galletas'],[3,'Leche y crema']],5,'Carlota de limón',1],
+ [5,'Despensa','tile t0',[[5,'Básicos de cocina'],[6,'Pan para acompañar']],3,'Molletes de la casa',0]
+]
+const menus=new Map(aisleData.map(row=>[row[0],row]))
+menus.set(4,[4,'Pan y galletas','tile t3',[[6,'Pan de caja'],[7,'Galletas']],1,'Sándwich dorado',2])
+menus.set(10,[10,'Navidad en Felz','scene s4',[[2,'Botanas para compartir'],[1,'Bebidas'],[5,'Para la cena'],[7,'Algo dulce']],5,'Carlota de limón',1])
+const linkCat=(id,label,cls='')=>'<a class="'+cls+'" href="#/'+slugs[id]+'">'+label+'</a>'
+const skuLink=id=>'<button type="button" data-view="'+id+'">'+p[id][0]+' · '+p[id][1]+'</button>'
+const skuList=id=>(groups[id]||order.filter(i=>p[i][3]===id)).map(skuLink).join('')
+function generalMenu(){
+ return aisleData.map(([id,title])=>'<div class="aisle">'+linkCat(id,title,'subhead')+skuList(id)+linkCat(id,'Ver '+title.toLowerCase(),'see')+'</div>').join('')
+}
+function departmentMenu(id){
+ const [,title,picture,links,scene,recipe,read]=menus.get(id)
+ return '<div class="aisle">'+linkCat(id,title,'subhead')+linkCat(id,'<span class="widePic '+picture+'"></span>Ver '+title.toLowerCase(),'see')+'</div>'+
+ '<div class="aisle"><span class="subhead">Productos</span>'+skuList(id)+(id===4?'':linkCat(0,'Ver todo el súper','see'))+'</div>'+
+ '<div class="aisle aside"><span class="subhead">Ideas para tu mesa</span>'+
+ (read==null?linkCat(10,recipe):'<button data-read="'+read+'">'+recipe+'</button>')+
+ links.map(([target,label])=>linkCat(target,label)).join('')+'<a href="#revista" class="see">Ir a la revista</a></div>'
+}
+function navGroup(id){
+ return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+(id===10?'Navidad':cats[id])+'</button>'+
+ '<div class="mega '+(id===0?'general':'department')+'" id="panel-'+id+'" hidden>'+(id===0?generalMenu():departmentMenu(id))+'</div></div>'
+}
+nav.innerHTML=[0,1,2,3,4,5].map(navGroup).join('')+'<a href="#revista">Revista</a>'+navGroup(10)
+const shade=document.createElement('div')
+shade.className='dim';shade.hidden=true;shade.setAttribute('aria-hidden','true')
+nav.after(shade)
+let opened=null,leaveTimer,enterTimer
+function fold(){
+ clearTimeout(leaveTimer);clearTimeout(enterTimer)
+ if(opened){opened.setAttribute('aria-expanded','false');opened.nextElementSibling.hidden=true}
+ shade.hidden=true;opened=null
+}
+function reveal(button){
+ fold();opened=button
+ opened.setAttribute('aria-expanded','true');opened.nextElementSibling.hidden=false
+ const bottom=nav.getBoundingClientRect().bottom
+ shade.style.top=bottom+'px';shade.hidden=narrow.matches
+ nav.style.setProperty('--room',Math.max(130,innerHeight-bottom-14)+'px')
+}
+for(const btn of nav.querySelectorAll('.trigger')){
+ const group=btn.parentElement
+ group.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='mouse'||narrow.matches)return
+  clearTimeout(leaveTimer);clearTimeout(enterTimer)
+  if(opened!==btn)enterTimer=setTimeout(()=>reveal(btn),opened?60:95)
+ })
+ group.addEventListener('pointerleave',e=>{
+  if(e.pointerType!=='mouse'||narrow.matches)return
+  clearTimeout(enterTimer);clearTimeout(leaveTimer);leaveTimer=setTimeout(fold,170)
+ })
+ btn.addEventListener('click',e=>{
+  if(narrow.matches||e.detail===0||e.pointerType==='touch'){
+   if(opened===btn)fold()
+   else{reveal(btn);if(narrow.matches)btn.scrollIntoView({block:'nearest'})}
+  }else show(+btn.dataset.group)
+ })
+ btn.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();reveal(btn);btn.nextElementSibling.querySelector('a,button').focus()}
+ })
+}
+nav.addEventListener('click',e=>{
+ if(e.target.closest('.mega button, a'))menu(false)
+})
+nav.addEventListener('focusout',e=>{if(e.relatedTarget&&!nav.contains(e.relatedTarget))fold()})
+nav.addEventListener('focusin',e=>{if(opened&&!opened.parentElement.contains(e.target))fold()})
+document.addEventListener('pointerdown',e=>{
+ if(!nav.contains(e.target)&&!$('menu').contains(e.target))menu(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return
+ if(opened){let btn=opened;fold();btn.focus()}
+ else if(nav.classList.contains('open')){menu(false);$('menu').focus()}
+})
+addEventListener('resize',fold)
+addEventListener('scroll',()=>{if(opened&&!narrow.matches)fold()},{passive:true})
 function render(){
 let q=$('q').value.trim(),ids=mode===-1?order.slice(0,12):mode===-2?order.filter(i=>fav.includes(i)):order.filter(i=>(!mode||p[i][3]===mode||groups[mode]?.includes(i))&&q.split(/\s+/).every(t=>norm(p[i][0]+p[i][1]+cats[p[i][3]]+([0,1,2].includes(i)?"refrescos coca":[3,4,5].includes(i)?"papas":[14,15].includes(i)?"jugos":"")).includes(norm(t))))
 let home=mode===-1
@@ -21,7 +104,7 @@ $('result').textContent=ids.length+' producto'+(ids.length===1?'':'s')
 if(!home){let sort=$('sort').value;if(sort==='abc')ids.sort((a,b)=>p[a][0].localeCompare(p[b][0],'es'));else if(sort!=='default')ids.sort((a,b)=>(p[a][2]-p[b][2])*(sort==='asc'?1:-1))}
 $('title').textContent=q?'Resultados ('+ids.length+')':mode===-1?'La selección de diciembre':mode===-2?'Mis favoritos':cats[mode]
 $('all').textContent=mode===0&&!q?'Volver al inicio':'Ver todo el súper'
-document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav [data-cat]').forEach(b=>b.classList.toggle('active',+b.dataset.cat===mode))
+document.querySelector('.shelf').classList.toggle('roll',mode===-1);document.querySelectorAll('nav .trigger').forEach(b=>b.classList.toggle('active',+b.dataset.group===mode))
 $('grid').innerHTML=ids.map((i,j)=>{
 let [n,u,v]=p[i],like=fav.includes(i)
 return `<article class="card" style="--bg:${colors[j%6]}"><button class="photo" data-view="${i}"><img src="${src(i)}" alt="${n} ${u}"></button><button class="fav ${like?'saved':''}" data-fav="${i}" aria-label="Favorito: ${n}" aria-pressed="${like}">${icon('heart')}</button><button class="name" data-view="${i}">${n}</button><small>${u}</small><b class="price">${money(v)}</b><button class="add" data-add="${i}" aria-label="Agregar ${n}"><span>+</span></button></article>`
@@ -76,11 +159,11 @@ banner.querySelector('h1').innerHTML=['Navidad<br>en Felz','Tu despensa<br>en Fe
 }
 function move(n){let g=$('grid'),x=g.scrollLeft+n*(g.children[1].offsetLeft-g.children[0].offsetLeft)
 g.scrollTo({left:x<0?g.scrollWidth:g.scrollLeft+g.clientWidth>=g.scrollWidth-2&&n>0?0:x,behavior:'smooth'})}
-function menu(on){$('nav').classList.toggle('open',on);$('menu').setAttribute('aria-expanded',String(on))}
+function menu(on){if(!on)fold();$('nav').classList.toggle('open',on);$('menu').setAttribute('aria-expanded',String(on))}
 function sticky(){document.body.classList.toggle('compact',scrollY>260&&!matchMedia('(max-width:680px)').matches)}
 addEventListener('scroll',sticky,{passive:true})
 addEventListener('resize',sticky)
-$('nav').addEventListener('click',()=>menu(false))
+
 const toast=document.createElement('div')
 toast.className='toast';toast.hidden=true;toast.setAttribute('role','status');document.body.append(toast)
 let toastTimer
@@ -119,6 +202,6 @@ $('strip').innerHTML=[[7,0],[6,7],[2,8],[4,2],[0,3],[1,6]].map(([image,id])=>'<b
 function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=x-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(y-e.changedTouches[0].clientY)*1.4)fn(Math.sign(dx))})}
 swipe(document.querySelector('.banner'),rotate)
 swipe(document.querySelector('.quotes'),tip)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
+
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(location.hash===a.hash)route()}))
 route()
