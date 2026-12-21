@@ -5,44 +5,48 @@ const cats=['Todo el súper','Bebidas','Botanas','Lácteos','Pan y galletas','De
 ['Coca-Cola Original','600 ml',19.83,1],['Coca-Cola Sin Azúcar','600 ml',18.10,1],['Coca-Cola Original','Lata · 355 ml',19.83,1],
 ['Sabritas Original','105 g',37.04,2],['Sabritas Adobadas','42 g',19.44,2],['Sabritas Receta Crujiente Sal','57 g',18.52,2],
 ['Leche Entera Lala','1 L',33,3],['Leche Deslactosada Lala','1 L',34,3],['Crema Ácida Lala','200 ml',24,3],
-['Pan Blanco Bimbo','620 g',50,4],['Pan Integral Bimbo','620 g',54,4],['Pan Blanco Artesano Bimbo','567 g',53,4],['Galletas Emperador Chocolate','Gamesa · 121 g',19.44,4],['Galletas Marías Clásicas','Gamesa · 185 g',18.52,4],
+['Pan Blanco Bimbo','620 g',50,4],['Pan Integral Bimbo','620 g',54,4],null,['Galletas Emperador Chocolate','Gamesa · 121 g',19.44,4],['Galletas Marías Clásicas','Gamesa · 185 g',18.52,4],
 ['Jumex Mango','960 ml',28.45,1],['Jugo de Mango Jumex','413 ml',17.24,1],['Doritos Nacho','58 g',19.44,2],['Aceite de Soya Nutrioli','946 ml',48,5],['Frijoles Bayos Enteros La Costeña','560 g',20,5],['Jalapeños Enteros La Costeña','240 g',17,5]]
-const order=[0,3,6,9,14,16,12,19,2,8,7,1,13,10,17,4,15,18,11,5],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>i+(i===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
-const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10,11],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
+const order=[0,3,6,9,14,16,12,19,2,8,7,1,13,10,17,4,15,18,5],colors=['#ffebe4','#fff2c6','#e4f1fe','#ffead7','#e7f4dc','#f5e9fa'],money=v=>'$'+v.toFixed(2),src=i=>i+(Number(i)===17?'.webp':'.jpg'),norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
+const slugs=['super','bebidas','botanas','lacteos','pan-y-galletas','despensa','pan','galletas','jugos','refrescos','navidad'];cats.push('Pan de caja','Galletas','Jugos','Refrescos','Navidad en Felz');const groups={6:[9,10],7:[12,13],8:[14,15],9:[0,1,2],10:[3,14,19,2,8,12,13,16,18,9]};let cart={},fav=[],mode=-1,current=null
 try{cart=JSON.parse(localStorage.felzCart||'{}');fav=JSON.parse(localStorage.felzFav||'[]')}catch{}
-function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*x[2],0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
+delete cart[11];fav=fav.filter(i=>p[i])
+function save(){let num=Object.values(cart).reduce((a,b)=>a+b,0);$('count').textContent=num;$('count').nextElementSibling.textContent=num===1?'producto':'productos';if(num)$('bag').dataset.num=num;else delete $('bag').dataset.num;$('amount').textContent=money(p.reduce((a,x,i)=>a+(cart[i]||0)*(x?.[2]||0),0));$('bag').ariaLabel='Mi canasta, '+num+(num===1?' producto':' productos');$('likes').ariaLabel='Favoritos, '+fav.length;try{localStorage.felzCart=JSON.stringify(cart);localStorage.felzFav=JSON.stringify(fav)}catch{}}
 // Desktop disclosures and touch accordions share the same catalogue links.
 const nav=$('nav'),narrow=matchMedia('(max-width:900px)')
-const aisleData=[
- [1,'Bebidas','tile t1',[[9,'Refrescos'],[8,'Jugos']],2,'Agua de mango y limón',3],
- [2,'Botanas','tile t2',[[2,'Todas las botanas'],[1,'Bebidas para acompañar']],4,'Para compartir',null],
- [3,'Lácteos','scene s0',[[3,'Leche y crema'],[4,'Pan y galletas']],5,'Carlota de limón',1],
- [6,'Pan','tile t3',[[6,'Pan de caja'],[7,'Galletas']],1,'Sándwich dorado',2],
- [7,'Galletas','scene s6',[[7,'Todas las galletas'],[3,'Leche y crema']],5,'Carlota de limón',1],
- [5,'Despensa','tile t0',[[5,'Básicos de cocina'],[6,'Pan para acompañar']],3,'Molletes de la casa',0]
+// Stable product IDs keep stored baskets valid. Each navigation link opens a category.
+const subcategories=[
+ ['papas','Papas fritas',[3,4,5]],['maiz','Botanas de maíz',[16]],
+ ['leches','Leches',[6,7]],['cremas','Cremas',[8]],
+ ['pan-blanco','Pan blanco',[9]],['pan-integral','Pan integral',[10]],
+ ['galletas-sencillas','Galletas sencillas',[13]],['galletas-rellenas','Galletas rellenas',[12]],
+ ['aceites','Aceites de cocina',[17]],['conservas','Conservas',[18,19]],
+ ['frijoles','Frijoles',[18]],['chiles','Chiles en conserva',[19]],
+ ['sin-azucar','Refrescos sin azúcar',[1]],['cola','Refrescos de cola',[0,1,2]],
+ ['leche-entera','Leche entera',[6]],['deslactosada','Leche deslactosada',[7]],
+ ['papas-sal','Papas con sal',[3,5]],['papas-sabor','Papas saborizadas',[4]]
 ]
-const menus=new Map(aisleData.map(row=>[row[0],row]))
-menus.set(4,[4,'Pan y galletas','tile t3',[[6,'Pan de caja'],[7,'Galletas']],1,'Sándwich dorado',2])
-menus.set(10,[10,'Navidad en Felz','scene s4',[[2,'Botanas para compartir'],[1,'Bebidas'],[5,'Para la cena'],[7,'Algo dulce']],5,'Carlota de limón',1])
-const linkCat=(id,label,cls='')=>'<a class="'+cls+'" href="#/'+slugs[id]+'">'+label+'</a>'
-const skuLink=id=>'<button type="button" data-view="'+id+'">'+p[id][0]+' · '+p[id][1]+'</button>'
-const skuList=id=>(groups[id]||order.filter(i=>p[i][3]===id)).map(skuLink).join('')
-function generalMenu(){
- return aisleData.map(([id,title])=>'<div class="aisle">'+linkCat(id,title,'subhead')+skuList(id)+linkCat(id,'Ver '+title.toLowerCase(),'see')+'</div>').join('')
+for(const [slug,label,items] of subcategories){groups[cats.length]=items;cats.push(label);slugs.push(slug)}
+const sections={
+ 1:[9,8,23],2:[11,12],3:[13,14],6:[15,16],7:[17,18],5:[19,20,21,22],
+ 9:[24,23],11:[27,28],13:[25,26],20:[21,22],10:[2,1,7]
 }
+const layouts={1:[9,8,2],2:[11,12,1],3:[13,14,7],4:[6,7,3],5:[19,20,6],10:[2,1,7]}
+const linkCat=(id,label=cats[id],cls='')=>'<a class="'+cls+'" href="#/'+slugs[id]+'">'+label+'</a>'
+function column(id,ids=sections[id]){
+ return '<div class="aisle">'+linkCat(id,cats[id],'subhead')+ids.map(i=>linkCat(i)).join('')+linkCat(id,'Ver '+cats[id].toLowerCase(),'see')+'</div>'
+}
+function generalMenu(){return [1,2,3,6,7,5].map(i=>column(i)).join('')}
 function departmentMenu(id){
- const [,title,picture,links,scene,recipe,read]=menus.get(id)
- return '<div class="aisle">'+linkCat(id,title,'subhead')+linkCat(id,'<span class="widePic '+picture+'"></span>Ver '+title.toLowerCase(),'see')+'</div>'+
- '<div class="aisle"><span class="subhead">Productos</span>'+skuList(id)+(id===4?'':linkCat(0,'Ver todo el súper','see'))+'</div>'+
- '<div class="aisle aside"><span class="subhead">Ideas para tu mesa</span>'+
- (read==null?linkCat(10,recipe):'<button data-read="'+read+'">'+recipe+'</button>')+
- links.map(([target,label])=>linkCat(target,label)).join('')+'<a href="#revista" class="see">Ir a la revista</a></div>'
+ const [a,b,c]=layouts[id]
+ if(id===10||id===4)return layouts[id].map(i=>column(i)).join('')
+ return column(id,[a,b])+column(a===19?b:a)+column(c)
 }
 function navGroup(id){
  return '<div class="group"><button class="trigger" data-group="'+id+'" aria-expanded="false" aria-controls="panel-'+id+'">'+(id===10?'Navidad':cats[id])+'</button>'+
  '<div class="mega '+(id===0?'general':'department')+'" id="panel-'+id+'" hidden>'+(id===0?generalMenu():departmentMenu(id))+'</div></div>'
 }
-nav.innerHTML=[0,1,2,3,4,5].map(navGroup).join('')+'<a href="#revista">Revista</a>'+navGroup(10)
+nav.innerHTML=[0,1,2,3,4,5].map(navGroup).join('')+navGroup(10)
 const shade=document.createElement('div')
 shade.className='dim';shade.hidden=true;shade.setAttribute('aria-hidden','true')
 nav.after(shade)
@@ -152,9 +156,9 @@ let slide=0
 function rotate(step){
 slide=(slide+step+3)%3
 const banner=document.querySelector('.banner')
-banner.style.backgroundImage=['','linear-gradient(90deg,#16142cb0,transparent),url(hero.jpg)','linear-gradient(90deg,#101022aa,#14152c22),url(departamentos.jpg)'][slide]
-banner.style.backgroundSize=slide===2?'cover,202% auto':'cover'
-banner.style.backgroundPosition=slide===2?'left bottom':''
+banner.style.backgroundImage=['','linear-gradient(90deg,#061341aa,transparent),url(tienda.avif)','linear-gradient(90deg,#071541bb,transparent),url(barrio.jpg?v=6)'][slide]
+banner.style.backgroundSize=slide===2?'cover,max(306vw,1280px) auto':'cover'
+banner.style.backgroundPosition=slide===2?'center':''
 banner.querySelector('h1').innerHTML=['Navidad<br>en Felz','Tu despensa<br>en Felz','Botanas para<br>compartir'][slide]
 }
 function move(n){let g=$('grid'),x=g.scrollLeft+n*(g.children[1].offsetLeft-g.children[0].offsetLeft)
@@ -176,22 +180,22 @@ async function copyList(b){
  try{await navigator.clipboard.writeText(value);b.textContent='Lista copiada'}
  catch{let area=document.createElement('textarea');area.value=value;area.readOnly=true;area.className='copylist';area.ariaLabel='Lista para copiar';b.replaceWith(area);area.select()}
 }
-const departments=[[5,'tile t0'],[9,'tile t1'],[6,'tile t3'],[3,'scene s0'],[2,'tile t2'],[8,'scene s2'],[7,'scene s6'],[1,'tile t1']]
+const departments=[[5,'tile t0'],[9,'tile t1'],[6,'scene s1'],[3,'scene s0'],[2,'tile t2'],[8,'scene s2'],[7,'scene s6'],[1,'scene s2']]
 $('departGrid').innerHTML=departments.map(([id,photo])=>'<button data-cat="'+id+'"><span class="'+photo+'"></span><span>'+cats[id]+'</span></button>').join('')
 function scrollDepartments(step){
  let el=$('departGrid'),max=el.scrollWidth-el.clientWidth
  let delta=el.children[1].offsetLeft-el.children[0].offsetLeft
  el.scrollTo({left:step>0&&el.scrollLeft>=max-2?0:step<0&&el.scrollLeft<2?max:el.scrollLeft+step*delta,behavior:'smooth'})
 }
-const tips=['Para que el sándwich quede crujiente, deja que el pan se dore antes de tapar la sartén.','¿Te sobró pan? Congélalo por rebanadas y tuesta sólo las que vas a comer.','Agrega el limón a las papas justo antes de servirlas para que sigan crujientes.']
+const tips=['Para que las papas sigan crujientes, abre la bolsa justo antes de servirlas.','¿Te sobró pan de caja? Congélalo por rebanadas y tuesta sólo las que vas a comer.','Para una tarde de películas, sirve las papas y las botanas de maíz en tazones separados.']
 let tipIndex=0
 function tip(step){tipIndex=(tipIndex+step+tips.length)%tips.length;$('tip').textContent=tips[tipIndex]}
 tip(0)
 const recipes=[
- [3,'Molletes de la casa','Para dos · 15 minutos','4 rebanadas de pan, 1 taza de frijoles bayos, 100 g de queso manchego, jitomate, cebolla y jalapeños.',['Machaca los frijoles calientes con un poco de su caldo.','Tuesta el pan, unta los frijoles y añade el queso. Gratina hasta que se derrita.','Pica el jitomate, la cebolla y los jalapeños y repártelos sobre los molletes.'],[9,18,19]],
- [5,'Carlota de limón','Para seis · 15 minutos y 4 horas de refrigeración','1 paquete de galletas Marías, 1 lata de leche condensada, 200 ml de crema y ½ taza de jugo de limón.',['Mezcla la crema con la leche condensada. Añade el jugo poco a poco hasta espesar.','Alterna capas de galletas y crema en un refractario. Termina con crema.','Refrigera cuatro horas y decora con ralladura de limón.'],[13,8]],
- [1,'Sándwich dorado','Para uno · 10 minutos','2 rebanadas de pan, 2 rebanadas de queso, mantequilla y un jitomate.',['Unta una cara de cada rebanada con mantequilla.','Pon el queso y unas rodajas finas de jitomate entre las dos caras sin mantequilla.','Dora en una sartén a fuego medio, unos tres minutos por lado.'],[11,10]],
- [2,'Agua de mango y hierbabuena','Para cuatro · 5 minutos','2 tazas de jugo de mango, 2 tazas de agua mineral, 2 limones, hielo y hierbabuena.',['Exprime los limones y mezcla su jugo con el de mango.','Reparte en cuatro vasos con hielo y hojas de hierbabuena.','Completa con agua mineral y sirve de inmediato.'],[14,15]]
+ [3,'Botanas para compartir','Para dos · 5 minutos','Papas con sal, botanas de maíz y refrescos.',['Sirve las papas y los triángulos de maíz por separado.','Acompaña con refrescos bien fríos.'],[3,16,0,1]],
+ [5,'Marías con leche','Para uno · 2 minutos','Galletas Marías y un vaso de leche.',['Elige leche entera o deslactosada.','Sumerge cada galleta justo antes de comerla para que conserve su textura.'],[13,6,7]],
+ [1,'Pan de caja con frijoles','Para uno · 10 minutos','Dos rebanadas de pan de caja, frijoles bayos y jalapeños.',['Calienta y machaca los frijoles con un poco de su caldo.','Tuesta las rebanadas y unta los frijoles.','Añade jalapeños picados al gusto.'],[9,10,18,19]],
+ [2,'Hielos de mango','Para dos · 4 horas de congelación','Jugo de mango.',['Llena una charola para hielos con jugo de mango.','Congela hasta que los cubos estén firmes.','Úsalos para enfriar el resto del jugo sin diluirlo.'],[14,15]]
 ]
 function readStory(index){
  let [pic,title,portions,ingredients,steps,products]=recipes[index]
